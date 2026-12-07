@@ -31,6 +31,7 @@ These docs summarize and expand the original planning for this skill.
 | 9 | [09-skill-md-draft.md](09-skill-md-draft.md) | Full ready-to-use `SKILL.md` draft |
 | 10 | [10-roadmap.md](10-roadmap.md) | Roadmap, items to verify, open questions |
 | 11 | [11-sollumz-emissive-and-collision.md](11-sollumz-emissive-and-collision.md) | Sollumz: emissive/glowing parts and solid vs non-solid collision |
+| 12 | [12-mlo-maps-fivem-redm.md](12-mlo-maps-fivem-redm.md) | MLO interiors and map mods for FiveM / RedM (CodeWalker, Sollumz, GIMS, packaging, natives, QA) |
 
 ## Key Takeaways (TL;DR)
 
