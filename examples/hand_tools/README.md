@@ -31,6 +31,21 @@ Each tool is its own GLB, lying on its side with the origin at the bottom centre
 The script prints each tool's grip point in the exported file's coordinates. Use it as the
 offset to attach the prop to the right-hand bone (57005). That offset is not tested in game yet.
 
+## As add-on weapons
+
+The build also writes `<tool>_weapon.glb` in the weapon pose (origin at the grip, +X forward,
+edge or face towards -Z). The knife, hammer and wrench were turned into add-on weapon resources
+with the KNIFE, HAMMER and WRENCH templates. The YDR export and meta generation passed and all
+metas parse as XML. They are not tested in game. Steps: `skills/3d-inflate/references/fivem-weapons.md`.
+
+```bash
+blender -b -P skills/3d-inflate/scripts/export/sollumz_export_ydr.py -- --input out/hand_tools/claw_hammer_weapon.glb \
+    --name w_me_ai_clawhammer --out out/hand_tools/weapons
+python skills/3d-inflate/scripts/export/fivem_addon_weapon.py --template <templates>/WEAPON_HAMMER \
+    --name WEAPON_AI_CLAWHAMMER --model w_me_ai_clawhammer --ydr out/hand_tools/weapons/w_me_ai_clawhammer.ydr \
+    --label "Claw Hammer" --order 10002 --resource out/addon_weapons/weapon_ai_clawhammer --test-command
+```
+
 ## How each part was made
 
 | Part | Builder | Finish |

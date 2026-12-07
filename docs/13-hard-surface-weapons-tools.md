@@ -65,8 +65,12 @@ All of this is now in `scripts/blender/hardsurface.py` (`cleanup()` runs inside 
 ## Still open
 
 - Held-prop attach offsets (right hand, bone 57005) are computed but not tested in game.
-- Replacing real weapon models (`w_*` YDR, `weapons.meta`, weapon skeleton and muzzle bones)
-  is not covered.
+- Add-on melee weapons now work up to the resource: `fivem_addon_weapon.py` fills a user-supplied
+  template set ("FiveM-AddonWeaponTemplates": meta files only, with placeholders, no models and
+  no licence, so it is not vendored). The weapon pose (grip origin, +X forward, working side -Z)
+  is a convention not yet checked against the game's `w_me_*` models, which sit in encrypted
+  RPFs. Test in game, or read one with CodeWalker + Sollumz. See `references/fivem-weapons.md`.
+- Guns need a skeleton (`gun_root`, `gun_gripr`, muzzle, `WAPClip`): not covered.
 - Sollumz export of the example was not run. It should work like any other prop.
 - An image-driven version (trace the outline from a side-view PNG with the inflate script's
   contour code and feed it to `profile_prism`) would join the two routes. Not built yet.

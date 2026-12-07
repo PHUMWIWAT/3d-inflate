@@ -198,6 +198,19 @@ LAY = Matrix.Rotation(math.pi / 2, 4, "X")  # side view -> lying on its side (th
 all_parts = [p for parts, _ in TOOLS.values() for p in parts]
 hs.palette_atlas(all_parts, COLOURS, os.path.join(OUT, "hand_tools_palette.png"), name="hand_tools_palette")
 
+# ---- weapon pose (for add-on weapons, see references/fivem-weapons.md): origin at the grip point,
+# pointing +X, working side (blade edge, hammer face) towards -Z. Exported as <tool>_weapon.glb.
+POSE = {"claw_hammer": Matrix.Rotation(math.pi / 2, 4, "Y")}  # handle +Z -> +X, face +X -> -Z
+for name, (parts, grip) in TOOLS.items():
+    m = POSE.get(name, Matrix.Identity(4)) @ Matrix.Translation(-grip)
+    hs.transform(parts, m)
+    bpy.ops.object.select_all(action="DESELECT")
+    for p in parts:
+        p.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + "_weapon.glb"), export_format="GLB",
+                              use_selection=True)
+    hs.transform(parts, m.inverted())
+
 report = []
 for name, (parts, grip) in TOOLS.items():
     hs.transform(parts, LAY)

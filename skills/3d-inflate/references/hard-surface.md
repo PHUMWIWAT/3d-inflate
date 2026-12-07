@@ -64,8 +64,9 @@ a claw hammer, a combination wrench and a generic pistol. All four pass `check_m
   (57005 = right hand). The example prints each tool's grip point in the exported file's
   coordinates. Use it as the starting offset, then tune the rotation in game; it is not
   verified in game yet.
-- **Replacing a real weapon** (`w_pi_*.ydr` plus `weapons.meta`, skeleton, muzzle and grip
-  bones) is a different pipeline and is not covered yet. Say so if asked.
+- An **add-on weapon** (a `WEAPON_*` the player equips) uses a third pose: origin at the grip,
+  +X forward, working side towards -Z. Steps and metas are in `fivem-weapons.md`. Melee works;
+  guns need a skeleton (`gun_root`, muzzle), which is not covered yet. Say so if asked.
 
 ## Blender API facts (checked in Blender 5.3)
 
