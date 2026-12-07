@@ -15,6 +15,7 @@ Input: `.glb/.gltf/.obj/.fbx/.stl/.blend`.
 | `--with-ped` | off | Adds the 1.818 m player (`scale/player_ped_ref.blend`) on the camera's right, on the same ground, facing the camera, in every view. Preview only — nothing is saved |
 | `--ped-gap` | `0.4` | Metres between the prop's edge and the ped |
 | `--views` | `front,three_quarter,side,back` | Any of `front, three_quarter, side, back, top` |
+| `--turntable N` | off | 360° check: N views evenly around (`turn_000` … ) plus `top`, instead of `--views`. Use `8` |
 | `--engine` | `workbench` | `workbench` = fast, no GPU; `eevee` = shaded materials/textures |
 | `--size` | `768` | Image size in pixels |
 | `--no-ground` | off | Hide the ground plane |
@@ -31,7 +32,20 @@ RESULT: OK
 ```
 
 A `note:` line means the lowest point is not at Z = 0 (origin not at the bottom centre).
+A `warning: ... may be flat` line means the thinnest side is under 15% of the largest: check the
+side and top views (fine only for signs, cards and stickers).
 Open the PNGs and look at them.
+
+### 360° check (required)
+
+When the model is done, and after every fix, render all the way around and look at every image:
+
+```bash
+blender -b -P scripts/blender/render_preview.py -- --input out/model.glb --out out/turntable/ --turntable 8 --with-ped
+```
+
+The side views and `top.png` must show real depth, the back must be finished, and nothing may be
+missing, inside out or floating at any angle. Rules: SKILL.md, 360° Check.
 
 ## 2. Mesh validator
 
@@ -74,7 +88,9 @@ Pure Python 3.8+, no packages. Reads `.glb/.gltf/.obj` as Y-up and reports Z-up 
 - [ ] Alpha edges bled
 
 ### Visual
-- [ ] Renders from front / 3/4 / side / back look right
+- [ ] 360° check done (`--turntable 8`): every view, the top included, looks right
+- [ ] Not flat by mistake: side and top views show real depth (unless it is a sign, card or sticker)
+- [ ] Back is finished, not a flat cut or a hole
 - [ ] Silhouette and colours match the source image
 - [ ] No black/white spots or visible seams
 

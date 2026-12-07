@@ -3,6 +3,10 @@
 Usage:
     blender -b -P scripts/blender/render_preview.py -- --input out/logo.glb --out out/preview/
     blender -b -P scripts/blender/render_preview.py -- --input out/chair.glb --out out/preview/ --with-ped
+    blender -b -P scripts/blender/render_preview.py -- --input out/chair.glb --out out/turntable/ --turntable 8
+
+--turntable N is the 360-degree check: N views evenly around the model plus a top view, to catch a
+model that looks right from the front but is flat, hollow or unfinished from the side, back or top.
 
 Writes one PNG per view (default: front.png, three_quarter.png, side.png, back.png) and prints a
 short summary (size in metres, and with --with-ped the size relative to the player).
@@ -51,6 +55,9 @@ def parse_args():
     p.add_argument("--out", required=True, help="output folder for the PNGs")
     p.add_argument("--views", default="front,three_quarter,side,back",
                    help=f"comma list from: {', '.join(VIEWS)}")
+    p.add_argument("--turntable", type=int, default=0, metavar="N",
+                   help="360-degree check: render N views evenly around the model "
+                        "(turn_000.png, turn_045.png, ...) plus top.png, instead of --views; 8 is usual")
     p.add_argument("--size", type=int, default=768, help="longest image side in pixels")
     p.add_argument("--engine", choices=["workbench", "eevee"], default="workbench",
                    help="workbench = fast, no GPU needed; eevee = materials/textures as in the viewport")
@@ -219,7 +226,17 @@ def main():
     args = parse_args()
     if not os.path.isfile(args.input):
         fail(f"input not found: {args.input}")
-    views = [v.strip() for v in args.views.split(",") if v.strip()]
+    if args.turntable < 0:
+        fail("--turntable must be 0 or more")
+    if args.turntable:
+        # Clockwise seen from above, starting at the front (-Y): 90 = side (+X), 180 = back (+Y).
+        for i in range(args.turntable):
+            deg = round(360 * i / args.turntable)
+            a = math.radians(deg)
+            VIEWS[f"turn_{deg:03d}"] = Vector((math.sin(a), -math.cos(a), 0.3))
+        views = [n for n in VIEWS if n.startswith("turn_")] + ["top"]
+    else:
+        views = [v.strip() for v in args.views.split(",") if v.strip()]
     bad = [v for v in views if v not in VIEWS]
     if bad:
         fail(f"unknown view(s): {', '.join(bad)}")
@@ -263,6 +280,10 @@ def main():
     print(f"dimensions (m): {size.x:.3f} x {size.y:.3f} x {size.z:.3f}  (X x Y x Z)")
     if ped:
         print(f"vs player ({PED_HEIGHT} m): height {size.z / PED_HEIGHT * 100:.0f}% of the player")
+    dims = sorted((size.x, size.y, size.z))
+    if dims[2] > 0 and dims[0] / dims[2] < 0.15:
+        print(f"warning: thinnest side is {dims[0] / dims[2] * 100:.0f}% of the largest - the model may be "
+              "flat; check the side and top views (fine only for signs, cards and stickers)")
     if abs(ground_z) > 0.01:
         print(f"note: lowest point is Z={ground_z:.3f}, not 0 (origin should be at the bottom centre)")
     for p in written:

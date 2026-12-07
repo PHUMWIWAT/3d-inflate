@@ -16,7 +16,8 @@ a Sollumz export to `.ydr` / `.ytyp`.
 - **Real-world scale**: give `--width-m` or `--height-m`; compare against a 1.818 m player ped reference.
 - **Quality check** (`check_mesh.py`): triangle budget, n-gons, degenerate/duplicate faces, manifold,
   winding, normals, UVs, origin. No packages needed.
-- **Preview renders** (`render_preview.py`): front, back, side and three-quarter views, optionally with the ped.
+- **Preview renders** (`render_preview.py`): front, back, side and three-quarter views, optionally with the ped,
+  and a required 360° check (`--turntable 8`) so models are never left flat from the side or back.
 - **FiveM export** (`sollumz_export_ydr.py`): `.ydr` with embedded BC1 texture and collision, `.ytyp`
   archetype, and optionally a complete resource with `fxmanifest.lua` and a spawn-test command.
 

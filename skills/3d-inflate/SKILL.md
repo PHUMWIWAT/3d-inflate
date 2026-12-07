@@ -51,9 +51,36 @@ If something is missing, say what is missing and stop at the last step you can f
    ```
    Exit `0` = PASS, `1` = FAIL (fix what it lists), `2` = unreadable file.
    Use `--allow-open` only for flat signs, cards and other open shapes on purpose.
-7. **Export** for the target game (`references/fivem-assets.md`, `references/redm-assets.md`).
-8. **Report**: technique used, parts and pivots, triangle count, texture size, dimensions, files produced, and anything
-   not verified (for example, not spawn-tested in game).
+7. **360° check** — required before export, every time (see 360° Check below).
+8. **Export** for the target game (`references/fivem-assets.md`, `references/redm-assets.md`).
+9. **Report**: technique used, parts and pivots, triangle count, texture size, dimensions, the 360° check result,
+   files produced, and anything not verified (for example, not spawn-tested in game).
+
+## 360° Check
+
+A model that looks right from the front can be flat, paper-thin or empty from the side, back
+or top. A front view alone never proves a model is done. When a model is finished (and again
+after any fix), look at it from all the way around:
+
+```bash
+blender -b -P scripts/blender/render_preview.py -- --input out/model.glb --out out/turntable/ --turntable 8 --with-ped
+```
+
+This writes `turn_000.png` (front) … `turn_315.png`, one every 45°, plus `top.png`. Open and
+look at **every** image, not only the front, and check:
+
+- **Depth.** The side views (`turn_090`, `turn_270`) and `top.png` show real thickness that
+  matches the object. A chair, a lamp, a plush or a barrel must not be a slab or a card. If the
+  script prints `warning: ... may be flat`, treat it as a fail unless the object really is flat
+  (a sign, sticker or card).
+- **Back.** The back (`turn_180`) is finished: shaped and coloured, not a flat cut, a hole or a
+  mirror of the front where that would be wrong.
+- **Shape all around.** Silhouette, proportions and parts read correctly at every angle; no
+  missing faces, holes, inside-out (dark) faces, gaps between parts or floating parts.
+
+If any view fails, fix the model (for Inflate: raise `--back-scale`, use `--preset plush`, or
+switch to procedural / combine techniques), then run the check again. Do not export until all
+views pass. In the report, say which views were checked and what was fixed.
 
 ## Separate Parts
 
