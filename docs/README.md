@@ -30,6 +30,7 @@ These docs summarize and expand the original planning for this skill.
 | 8 | [08-low-poly-and-qc.md](08-low-poly-and-qc.md) | Low-poly standards, textures and quality control |
 | 9 | [09-skill-md-draft.md](09-skill-md-draft.md) | Full ready-to-use `SKILL.md` draft |
 | 10 | [10-roadmap.md](10-roadmap.md) | Roadmap, items to verify, open questions |
+| 11 | [11-sollumz-emissive-and-collision.md](11-sollumz-emissive-and-collision.md) | Sollumz: emissive/glowing parts and solid vs non-solid collision |
 
 ## Key Takeaways (TL;DR)
 
