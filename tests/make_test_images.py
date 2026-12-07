@@ -181,6 +181,63 @@ def main():
     d.ellipse((236, 420, 276, 460), fill=(240, 230, 220, 255))   # tail
     save(im, "18_bear_back.png")
 
+    # 19 burger: stacked colour layers in one outline (food)
+    im, d = canvas()
+    d.chord((70, 90, 442, 330), 180, 360, fill=(220, 150, 60, 255))          # top bun
+    for x, y in ((170, 150), (240, 125), (310, 150), (210, 185), (290, 180)):
+        d.ellipse((x, y, x + 14, y + 8), fill=(250, 235, 190, 255))           # sesame
+    d.rounded_rectangle((60, 205, 452, 235), 14, fill=(90, 190, 60, 255))     # lettuce
+    d.rounded_rectangle((66, 232, 446, 262), 10, fill=(230, 60, 40, 255))     # tomato
+    d.polygon([(70, 262), (442, 262), (420, 285), (256, 300), (92, 285)], fill=(250, 200, 40, 255))  # cheese
+    d.rounded_rectangle((72, 280, 440, 330), 22, fill=(110, 60, 35, 255))     # patty
+    d.rounded_rectangle((80, 330, 432, 400), 30, fill=(220, 150, 60, 255))    # bottom bun
+    save(im, "19_burger.png")
+
+    # 20 police badge: star with a ring hole and text in the middle (sticker)
+    im, d = canvas()
+    d.polygon(star(256, 262, 150, 240, 7), fill=(230, 190, 60, 255))
+    d.ellipse((136, 142, 376, 382), fill=(30, 50, 110, 255))
+    d.ellipse((176, 182, 336, 342), fill=(0, 0, 0, 0))
+    d.text((256, 262), "LS", font=font(70), fill=(230, 190, 60, 255), anchor="mm")
+    save(im, "20_police_badge.png")
+
+    # 21 cat plush: ears, tail curl and paws (plush, several thin parts)
+    im, d = canvas(512, 640)
+    fur, dark = (240, 160, 70, 255), (60, 40, 30, 255)
+    d.polygon([(140, 60), (200, 150), (120, 170)], fill=fur)                  # ear left
+    d.polygon([(372, 60), (312, 150), (392, 170)], fill=fur)                  # ear right
+    d.ellipse((110, 90, 402, 330), fill=fur)                                   # head
+    d.ellipse((140, 280, 372, 590), fill=fur)                                  # body
+    d.arc((300, 380, 480, 600), 270, 90, fill=fur, width=34)                  # tail
+    d.ellipse((150, 550, 230, 610), fill=fur)                                  # paw left
+    d.ellipse((282, 550, 362, 610), fill=fur)                                  # paw right
+    d.ellipse((185, 190, 215, 225), fill=dark)
+    d.ellipse((297, 190, 327, 225), fill=dark)
+    d.polygon([(244, 245), (268, 245), (256, 260)], fill=(230, 100, 120, 255))
+    save(im, "21_cat_plush.png")
+
+    # 22 cactus in a pot: thin arms, two colours, flat pot base
+    im, d = canvas(512, 768)
+    g = (70, 160, 80, 255)
+    d.rounded_rectangle((206, 80, 306, 560), 50, fill=g)                      # trunk
+    d.rounded_rectangle((90, 300, 220, 360), 30, fill=g)                      # arm left (horizontal)
+    d.rounded_rectangle((90, 190, 150, 360), 30, fill=g)                      # arm left (up)
+    d.rounded_rectangle((292, 360, 420, 420), 30, fill=g)                     # arm right
+    d.rounded_rectangle((362, 250, 420, 420), 29, fill=g)
+    d.polygon([(140, 540), (372, 540), (340, 740), (172, 740)], fill=(200, 90, 50, 255))  # pot
+    d.rectangle((126, 520, 386, 560), fill=(220, 110, 60, 255))               # pot rim
+    save(im, "22_cactus_pot.png")
+
+    # 23 shop sign: rounded board with a cut-out hanging ring and text (sign)
+    im, d = canvas(1024, 600)
+    d.ellipse((462, 10, 562, 110), fill=(80, 80, 90, 255))
+    d.ellipse((487, 35, 537, 85), fill=(0, 0, 0, 0))                          # ring hole
+    d.rectangle((502, 100, 522, 160), fill=(80, 80, 90, 255))                 # chain
+    d.rounded_rectangle((60, 150, 964, 580), 50, fill=(120, 70, 40, 255))
+    d.rounded_rectangle((90, 180, 934, 550), 36, fill=(160, 100, 55, 255))
+    d.text((512, 365), "24/7 SHOP", font=font(130), fill=(255, 240, 200, 255), anchor="mm")
+    save(im, "23_shop_sign.png")
+
     print("\n".join(made))
     print(f"wrote {len(made)} images to {OUT}")
 

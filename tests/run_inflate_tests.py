@@ -37,6 +37,11 @@ CASES = [
     ("16", "16_touches_edge.png", "--preset sign --width-m 1.0", "--type tiny"),
     ("17", "17_bear_front.png", "--preset plush --height-m 0.5 --back image:{img}/18_bear_back.png", "--type small"),
     ("18", "17_bear_front.png", "--preset plush --height-m 0.5 --output-ext obj", "--type small"),
+    ("19", "19_burger.png", "--preset food --width-m 0.14", "--type tiny"),
+    ("20", "20_police_badge.png", "--preset sticker --width-m 0.12 --orient flat", "--type tiny"),
+    ("21", "21_cat_plush.png", "--preset plush --height-m 0.45", "--type small"),
+    ("22", "22_cactus_pot.png", "--preset plush --height-m 0.9 --max-tris 1500", "--type small"),
+    ("23", "23_shop_sign.png", "--preset sign --width-m 1.8 --edge-points 500 --max-tris 3000", "--type medium"),
 ]
 
 
