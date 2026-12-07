@@ -18,6 +18,9 @@ a Sollumz export to `.ydr` / `.ytyp`.
   winding, normals, UVs, origin. No packages needed.
 - **Preview renders** (`render_preview.py`): front, back, side and three-quarter views, optionally with the ped,
   and a required 360° check (`--turntable 8`) so models are never left flat from the side or back.
+- **PBR materials** (`ambientcg.py` + `apply_pbr.py`): search and download free CC0 materials from
+  [ambientCG](https://ambientcg.com) and put them on chosen parts only (wood top, metal pot), next to
+  the low-poly palette. Box-projected tiling UVs in metres, AO baked into the colour map.
 - **FiveM export** (`sollumz_export_ydr.py`): `.ydr` with embedded BC1 texture and collision, `.ytyp`
   archetype, and optionally a complete resource with `fxmanifest.lua` and a spawn-test command.
 

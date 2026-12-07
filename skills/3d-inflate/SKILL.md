@@ -3,8 +3,8 @@ name: 3d-inflate
 description: Turn PNG images (or any picture) into low-poly, game-ready 3D models using the
   inflate technique, procedural modeling (Sand3D / Blender Python) or image-to-3D, then
   optimize in Blender and export for FiveM (GTA V) and later RedM (RDR2). Use when asked to
-  make a 3D model or prop from an image, inflate a PNG, build a low-poly asset, check a prop's
-  size or poly count, or export YDR/YTD/YTYP for FiveM or RedM.
+  make a 3D model or prop from an image, inflate a PNG, build a low-poly asset, add PBR textures
+  (ambientCG, CC0) to parts, check a prop's size or poly count, or export YDR/YTD/YTYP for FiveM or RedM.
 ---
 
 # AI 3D Asset Artist
@@ -138,6 +138,25 @@ Pick the count per job:
   material so each part stays under it.
 
 Textures: power of two, at most 1024 for props, one atlas per prop when possible.
+
+## PBR Materials (ambientCG)
+
+Low-poly stays the default look. When a big part needs a real surface (wood top, rusty metal,
+stone, fabric), put a free CC0 PBR material from ambientCG on just that part:
+
+```bash
+python scripts/textures/ambientcg.py search wood planks --limit 5
+python scripts/textures/ambientcg.py get Planks037A --res 1K --out textures/ambientcg
+blender -b -P scripts/blender/apply_pbr.py -- --input out/model.glb --output out/model_pbr.glb     --pbr "table_*=textures/ambientcg/Planks037A_1K-JPG" --tile-m 0.6
+python scripts/validation/check_mesh.py out/model_pbr.glb --allow-uv-tiling
+```
+
+- `PATTERN=FOLDER` matches object names (then material names); `OBJECT:MATERIAL=FOLDER` changes
+  only that material's faces. Unmatched parts keep their palette or inflate texture.
+- `--uv box` (default) re-UVs the changed faces in world metres, tiling every `--tile-m`.
+- Preview with `--engine eevee` to see the textures. The FiveM export keeps colour + baked AO
+  only (no normal maps in the `.ydr` yet); say so in the report.
+- Details, tile sizes, when not to use PBR: `references/pbr-ambientcg.md`.
 Units: 1 Blender unit = 1 m = 1 GTA unit. Origin at bottom centre, Z = 0 is the ground.
 
 ## Scale Reference
@@ -228,6 +247,7 @@ Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollum
 | `references/blender-python.md` | Writing or running Blender scripts |
 | `references/low-poly-standards.md` | Triangle count, LODs, topology |
 | `references/texture-materials.md` | UVs, texture size and format, shaders |
+| `references/pbr-ambientcg.md` | Adding CC0 PBR materials (ambientCG) to parts of a model |
 | `references/quality-control.md` | Before delivering any asset |
 | `references/fivem-assets.md` | Exporting to FiveM |
 | `references/redm-assets.md` | Exporting to RedM |

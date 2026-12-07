@@ -29,6 +29,25 @@ blender -b -P skills/3d-inflate/scripts/export/sollumz_export_ydr.py -- --input 
 
 The export ends with `RESULT: OK`. Not yet spawn-tested in game (`/spawnprop brewing_station`).
 
+## PBR variant (ambientCG)
+
+The same model with CC0 PBR materials on the table and the cauldron only; every other prop keeps
+the palette and the liquid keeps `brew_green`:
+
+![PBR variant](preview/pbr_three_quarter.png)
+
+```bash
+cd skills/3d-inflate
+python scripts/textures/ambientcg.py get Planks037A --out textures/ambientcg
+python scripts/textures/ambientcg.py get Metal064 --out textures/ambientcg
+blender -b -P scripts/blender/apply_pbr.py -- --input ../../examples/brewing_station/brewing_station.glb     --output out/brewing_station_pbr.glb --tile-m 0.6     --pbr "table_*=textures/ambientcg/Planks037A_1K-JPG"     --pbr "cauldron_*:brewing_palette=textures/ambientcg/Metal064_1K-JPG"
+python scripts/validation/check_mesh.py out/brewing_station_pbr.glb --allow-uv-tiling
+```
+
+`check_mesh.py` PASS (UV tiling WARN). The Sollumz export gives `RESULT: OK` with three
+textures (palette 64x64, planks and metal 1024x1024 BC1 with AO baked in); normal and roughness
+maps are not in the `.ydr`. Materials: Planks 037 A and Metal 064 from ambientCG.com, CC0 1.0.
+
 ## Parts and pivots
 
 - `table_top` (root, bottom centre of the set), `table_leg_fl/fr/bl/br` (pivot at the top joint),

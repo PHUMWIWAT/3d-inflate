@@ -4,6 +4,7 @@ Usage:
     python scripts/validation/check_mesh.py out/logo.glb --max-tris 800
     python scripts/validation/check_mesh.py out/chair.glb
     python scripts/validation/check_mesh.py out/sign.obj --allow-open --json
+    python scripts/validation/check_mesh.py out/table_pbr.glb --allow-uv-tiling
 
 Input: .glb / .gltf / .obj. Both are read as Y-up (glTF standard, Blender's default OBJ export) and
 reported in Z-up metres, like Blender and GTA V. Pass --z-up for an OBJ that is already Z-up.
@@ -16,7 +17,7 @@ Checks (FAIL = blocks delivery, WARN = look at it):
     manifold        open or non-manifold edges after welding by position           FAIL (WARN with --allow-open)
     winding         neighbouring faces with opposite winding                       FAIL
     normals         closed mesh with negative volume (inside out)                  FAIL
-    uv              every face has UVs and all UVs within 0..1                     FAIL
+    uv              every face has UVs and all UVs within 0..1                     FAIL (WARN with --allow-uv-tiling)
     duplicate verts glTF: same position + UV + normal stored twice; OBJ: same position  WARN
     origin          lowest point at Z=0 and centred in X/Y                         FAIL
     size            --max-size limit; always prints size vs a 1.818 m player       FAIL / INFO
@@ -308,6 +309,8 @@ def main():
     ap.add_argument("input")
     ap.add_argument("--max-tris", type=int, help="optional triangle limit; without it the count is only reported")
     ap.add_argument("--allow-open", action="store_true", help="open edges are a warning (flat signs, cards, inflated fronts)")
+    ap.add_argument("--allow-uv-tiling", action="store_true",
+                    help="UVs outside 0..1 are a warning (repeating PBR materials, scripts/blender/apply_pbr.py)")
     ap.add_argument("--max-size", type=float, help="fail if any side is longer than this (metres)")
     ap.add_argument("--origin-tol", type=float, default=0.01, help="allowed offset of the origin from bottom centre (m)")
     ap.add_argument("--z-up", action="store_true", help="input OBJ is already Z-up")
@@ -362,7 +365,8 @@ def main():
     if r["faces_without_uv"]:
         row("uv", f"missing on {r['faces_without_uv']} faces", False)
     elif r["uv_out_of_range"]:
-        row("uv", f"{r['uv_out_of_range']} faces outside 0..1", False)
+        row("uv", f"{r['uv_out_of_range']} faces outside 0..1" + (" (tiling)" if a.allow_uv_tiling else ""),
+            False, warn=a.allow_uv_tiling)
     else:
         row("uv", "in 0..1", True)
     # WARN only: wasted memory, not broken geometry. glTF: same pos+UV+normal stored twice;

@@ -17,6 +17,13 @@
 - No unintended overlaps (mirrored halves sharing UVs on purpose is fine).
 - Inflate fronts use a planar projection of the source image (`inflate-workflow.md`).
 - Leave a few pixels of padding between islands so mipmaps do not bleed.
+- Exception: repeating PBR materials (`apply_pbr.py`) tile on purpose, so their UVs go outside
+  0..1. Check those models with `check_mesh.py --allow-uv-tiling`.
+
+## PBR materials
+
+Real surfaces (wood, metal, stone) come from ambientCG (CC0) and go only on the parts that need
+them; the rest keeps the palette. Steps, tiling and FiveM limits: `pbr-ambientcg.md`.
 
 ## Materials for Sollumz
 
