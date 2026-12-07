@@ -144,6 +144,11 @@ on the input image and required object.
 | 9 | Triangle budgets | Keep triangle counts suitable for games |
 | 10 | Export & validate separately | Export and quality checks are separate steps |
 
+> **Update (2026-12-07):** the skill now has a real API reference built from the 10,057 programs of the
+> Sand3D Nature dataset (`docs/parquet/`, git-ignored), 41 curated low-poly example programs, and a
+> lantern sketch tested with sand3d 1.7.0. See `skills/3d-inflate/references/sand3d/`. Facts found:
+> Python 3.13 or 3.11 only, code in millimetres, GLB exported in metres, no UVs in the GLB.
+
 ## Example code skeleton (concept — check against the installed version's real API)
 
 ```python

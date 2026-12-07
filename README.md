@@ -37,6 +37,7 @@ The skill follows the open Agent Skills format (`SKILL.md` with `name` / `descri
 - For inflate: `python -m pip install numpy Pillow opencv-python-headless triangle`
 - [Blender](https://www.blender.org/) (run headless) for previews and export
 - [Sollumz](https://github.com/Sollumz/Sollumz) add-on installed and enabled in Blender, for GTA V export
+- Optional, for procedural modeling: `pip install sand3d` on Python 3.13 or 3.11
 
 ## Installation
 
@@ -92,7 +93,9 @@ skills/3d-inflate/           The skill (this is what `npx skills add` installs)
   SKILL.md                   Skill entry point (instructions the agent reads)
   agents/openai.yaml         OpenAI Codex metadata
   references/                Detailed guides loaded on demand (inflate, FiveM, RedM, QC, scale ped)
+  references/sand3d/         Sand3D guide, real API usage, 41 example programs
   scripts/blender/           inflate_from_png.py, render_preview.py
+  scripts/sand3d/            dataset_tool.py (maintainers: search the Sand3D dataset, rebuild references)
   scripts/export/            sollumz_export_ydr.py, dds.py (BC1 DDS writer)
   scripts/validation/        check_mesh.py
   templates/fivem/           fxmanifest.lua and spawn-test client script
@@ -119,3 +122,10 @@ Output goes to `tests/out/` (git-ignored).
 ## Documentation
 
 Start at [docs/README.md](docs/README.md).
+
+## Credits
+
+`skills/3d-inflate/references/sand3d/api-usage.md` and `skills/3d-inflate/references/sand3d/examples/`
+are derived from the [Sand3D Nature dataset](https://huggingface.co/datasets/Sandflow/sand3d-nature)
+by Sandflow, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each example keeps a
+header naming its source asset. [sand3d](https://github.com/Sandflow-ai/sand3d) is Apache-2.0.

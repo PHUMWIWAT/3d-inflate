@@ -20,6 +20,8 @@ All paths below are relative to this skill's folder.
 - Python 3.8+. `scripts/validation/check_mesh.py` needs no packages; the inflate script needs
   `python -m pip install numpy Pillow opencv-python-headless triangle`.
 - Blender, run headless with `blender -b -P <script> -- <args>`.
+- Only for the Sand3D route: `pip install sand3d` on Python 3.13 or 3.11 (not 3.12). It brings
+  its own Blender as the `bpy` module; no account or API key.
 - For GTA V export: the Sollumz add-on installed and enabled in that Blender.
 
 If something is missing, say what is missing and stop at the last step you can finish.
@@ -131,6 +133,15 @@ Do not force Sand3D onto every modeling task.
 Select the appropriate modeling method based
 on the input image and required object.
 
+Before writing Sand3D code, read `references/sand3d/api-usage.md` for real function names,
+keywords and material presets, and open the closest program in `references/sand3d/examples/`
+(41 low-poly programs, two per domain). Adapt it rather than inventing calls.
+
+- Code is in millimetres; `s3d.export(model, "out/x.glb")` writes metres.
+- Keep `s3d.facets(n, smooth=False)` low for the low-poly look and the triangle budget.
+- The GLB has no UVs: unwrap in Blender before `check_mesh.py` and export.
+- Examples come from the Sand3D Nature dataset by Sandflow (CC BY 4.0): keep their source header.
+
 Use the API and assembly guidelines of the installed Sand3D version (`pip show sand3d`).
 Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollumz.
 
@@ -156,6 +167,8 @@ Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollum
 | `references/modeling-techniques.md` | Choosing or combining techniques |
 | `references/inflate-workflow.md` | Building from a PNG silhouette |
 | `references/sand3d/overview.md` | Building procedurally with Sand3D |
+| `references/sand3d/api-usage.md` | Writing Sand3D code: real names, keywords, material presets |
+| `references/sand3d/examples/README.md` | Finding a real program to adapt |
 | `references/blender-python.md` | Writing or running Blender scripts |
 | `references/low-poly-standards.md` | Budgets, LODs, topology |
 | `references/texture-materials.md` | UVs, texture size and format, shaders |
