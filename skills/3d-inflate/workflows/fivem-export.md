@@ -40,6 +40,15 @@ blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/sign.glb  --na
     --resource out/my_props --collision-material WOOD_SOLID_MEDIUM --test-command
 ```
 
+A glowing sign: `--emissive auto` makes every material with emission in the source glow;
+`--emissive Neon` picks materials by name (the rest stays `default.sps`). The glow colour is the
+material's texture, so paint the glowing faces in the colour you want.
+
+```bash
+blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/sign.glb  --name neon_sign \
+    --resource out/my_props --emissive Neon --emissive-shader emissivestrong --emissive-strength 6
+```
+
 Read the summary. It must end with `RESULT: OK` (exit 0). `PROBLEMS` (exit 1) lists what to fix;
 exit 2 is an error before anything was written.
 

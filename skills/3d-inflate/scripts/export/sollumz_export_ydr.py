@@ -16,6 +16,8 @@ The model should already be game-ready: metres, origin at the bottom centre, Z u
 Textures: the base colour image of each material is converted to a BC1 DDS with mips and embedded.
 Collision: --collision mesh (default) embeds a copy of the render mesh as a BVH bound; none = no
 collision. The export is read back with Sollumz to confirm it loads.
+Glow: --emissive none|all|auto|<material names> converts the chosen materials to an opaque emissive
+shader (--emissive-shader, --emissive-strength = emissiveMultiplier 0-16). See docs/11, Part A.
 
 Exit code: 0 = exported and verified, 1 = exported with problems (see output), 2 = error.
 The Blender user preferences are never saved.
@@ -40,6 +42,9 @@ SOLLUMZ = "bl_ext.user_default.sollumz"
 TEMPLATE_MANIFEST = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
                                                   "templates", "fivem", "fxmanifest.lua"))
 TEMPLATE_TEST = os.path.join(os.path.dirname(TEMPLATE_MANIFEST), "client_spawn_test.lua")
+# opaque (bucket 0) emissive shaders only: the texture is BC1 (no alpha), see docs/11 A3 and A8
+EMISSIVE_SHADERS = {"emissive": "emissive.sps", "emissivestrong": "emissivestrong.sps",
+                    "emissivenight": "emissivenight.sps"}
 
 
 def fail(msg, code=2):
@@ -67,6 +72,14 @@ def parse_args():
     p.add_argument("--xml", action="store_true", help="also write CodeWalker XML (for inspection)")
     p.add_argument("--test-command", action="store_true",
                    help="with --resource: add client_spawn_test.lua (/spawnprop <model>, /delprops)")
+    p.add_argument("--emissive", default="none",
+                   help="glowing materials: none, all, auto (materials that have emission in the source "
+                        "file) or a comma list of material names, e.g. Sign,Bulb")
+    p.add_argument("--emissive-shader", choices=sorted(EMISSIVE_SHADERS), default="emissive",
+                   help="emissive (default brightness 1), emissivestrong (16), emissivenight (1, night glow "
+                        "by name, untested in game)")
+    p.add_argument("--emissive-strength", type=float,
+                   help="emissiveMultiplier 0-16 (default: the shader's own default)")
     p.add_argument("--texture-size", type=int, default=1024, help="max texture side")
     p.add_argument("--keep-blend", help="save the prepared scene to this .blend (debugging)")
     a = p.parse_args(argv)
@@ -74,6 +87,8 @@ def parse_args():
         p.error("--name must be 1-63 characters of a-z, 0-9 and _ (lowercase)")
     if a.ytyp and not re.fullmatch(r"[a-z0-9_]{1,63}", a.ytyp):
         p.error("--ytyp must be 1-63 characters of a-z, 0-9 and _ (lowercase)")
+    if a.emissive_strength is not None and not 0 <= a.emissive_strength <= 16:
+        p.error("--emissive-strength must be between 0 and 16")
     return a
 
 
@@ -162,8 +177,65 @@ def image_to_rgb(img, max_side):
     return rgb
 
 
-def prepare_materials(ob, name, work, max_side):
-    """Convert every material to a Sollumz shader whose diffuse texture is an embedded BC1 DDS."""
+def _bsdf(mat):
+    if not mat or mat.node_tree is None:
+        return None
+    return next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+
+
+def emission_color(mat):
+    """The source material's emission colour (RGB 0-1), or None if it does not glow.
+    glTF emissive materials import as Principled 'Emission Color' with 'Emission Strength' > 0."""
+    bsdf = _bsdf(mat)
+    if bsdf is None or "Emission Color" not in bsdf.inputs or "Emission Strength" not in bsdf.inputs:
+        return None
+    strength = bsdf.inputs["Emission Strength"]
+    if not strength.is_linked and strength.default_value <= 0:
+        return None
+    col = bsdf.inputs["Emission Color"]
+    if col.is_linked:
+        return (1.0, 1.0, 1.0)  # emission texture: the base colour image is used as the glow
+    rgb = tuple(col.default_value[:3])
+    return rgb if max(rgb) > 0.001 else None
+
+
+def pick_emissive(materials, spec):
+    """Indices of the materials that get an emissive shader, from --emissive."""
+    spec = spec.strip()
+    if spec.lower() == "none":
+        return set()
+    if spec.lower() == "all":
+        return set(range(len(materials)))
+    if spec.lower() == "auto":
+        return {i for i, m in enumerate(materials) if emission_color(m) is not None}
+    wanted = [s.strip() for s in spec.split(",") if s.strip()]
+    names = [m.name if m else "" for m in materials]
+    missing = [w for w in wanted if w not in names]
+    if missing:
+        fail(f"--emissive: no material named {', '.join(missing)}. Materials in the model: "
+             f"{', '.join(names) or '(none)'}")
+    return {i for i, n in enumerate(names) if n in wanted}
+
+
+def solid_rgb(color):
+    return np.full((4, 4, 3), [int(max(0.0, min(1.0, c)) * 255 + 0.5) for c in color[:3]], np.uint8)
+
+
+def set_emissive_multiplier(mat, value):
+    """Shader parameter nodes are named after the parameter; set_float clamps to Shaders.xml min/max."""
+    node = mat.node_tree.nodes.get("emissiveMultiplier")
+    if node is None:
+        return False
+    node.set_float(value)
+    return True
+
+
+def prepare_materials(ob, name, work, max_side, emissive="none", emissive_shader="emissive",
+                      emissive_strength=None):
+    """Convert every material to a Sollumz shader whose diffuse texture is an embedded BC1 DDS.
+    Materials picked by --emissive get an emissive shader instead of default.sps. Their glow colour is
+    the diffuse texture (Sollumz has no separate emissive map), so an untextured emissive material gets
+    a small solid-colour texture from its emission colour (or base colour)."""
     MaterialConverter = sys.modules[SOLLUMZ + ".ydr.operators.materials"].MaterialConverter
     notes = []
     if not ob.data.materials:
@@ -172,26 +244,48 @@ def prepare_materials(ob, name, work, max_side):
             mat.use_nodes = True
         ob.data.materials.append(mat)
         notes.append("model had no material: added a plain one")
-    for i, mat in enumerate(list(ob.data.materials)):
+    materials = list(ob.data.materials)
+    glow = pick_emissive(materials, emissive)
+    if emissive.strip().lower() == "auto" and not glow:
+        notes.append("emissive auto: no material has emission in the source file, nothing glows")
+    for i, mat in enumerate(materials):
+        tex_name = f"{name}_d" if i == 0 else f"{name}_d{i}"
+        path = os.path.join(work, tex_name + ".dds")
         img = base_color_image(mat)
         dds_img = None
         if img is not None:
             rgb = image_to_rgb(img, max_side)
             if rgb is not None:
-                tex_name = f"{name}_d" if i == 0 else f"{name}_d{i}"
-                path = os.path.join(work, tex_name + ".dds")
                 w, h, mips = write_bc1_dds(path, rgb)
                 dds_img = bpy.data.images.load(path)
                 dds_img.name = tex_name
                 notes.append(f"texture {tex_name}: {w}x{h} BC1, {mips} mips")
+        if dds_img is None and i in glow:
+            bsdf = _bsdf(mat)
+            color = emission_color(mat) or (tuple(bsdf.inputs["Base Color"].default_value[:3])
+                                            if bsdf is not None else (1.0, 1.0, 1.0))
+            write_bc1_dds(path, solid_rgb(color))
+            dds_img = bpy.data.images.load(path)
+            dds_img.name = tex_name
+            notes.append(f"texture {tex_name}: 4x4 solid glow colour "
+                         f"({', '.join(f'{c:.2f}' for c in color)}) for untextured emissive {mat.name}")
         if dds_img is None:
             notes.append(f"material {mat.name}: no base colour image, exported untextured")
-        new_mat = MaterialConverter(ob, mat).convert("default.sps")
+        src_name = mat.name
+        shader = EMISSIVE_SHADERS[emissive_shader] if i in glow else "default.sps"
+        new_mat = MaterialConverter(ob, mat).convert(shader)
         for node in new_mat.node_tree.nodes:
             if node.type == "TEX_IMAGE" and node.name == "DiffuseSampler":
                 if dds_img is not None:
                     node.image = dds_img
                     node.texture_properties.embedded = True
+        if i in glow:
+            if emissive_strength is not None and not set_emissive_multiplier(new_mat, emissive_strength):
+                fail(f"{shader} has no emissiveMultiplier parameter")
+            node = new_mat.node_tree.nodes.get("emissiveMultiplier")
+            value = node.get("X") if node is not None else None
+            notes.append(f"emissive: {src_name} -> {shader}, emissiveMultiplier "
+                         f"{'?' if value is None else format(value, 'g')}")
     return notes
 
 
@@ -275,6 +369,7 @@ def read_back(ydr_path):
     tris = 0
     bounds = 0
     textured = False
+    shaders = []
     for o in new:
         if o.type == "MESH":
             if o.sollum_type == "sollumz_drawable_model":
@@ -283,11 +378,13 @@ def read_back(ydr_path):
                 for m in o.data.materials:
                     if m and any(n.type == "TEX_IMAGE" and n.image for n in m.node_tree.nodes):
                         textured = True
+                    if m and m.shader_properties.filename not in shaders:
+                        shaders.append(m.shader_properties.filename)
             elif "bound" in str(o.sollum_type):
                 bounds += 1
         elif "bound" in str(o.sollum_type):
             bounds += 1
-    return "FINISHED" in r, tris, bounds, textured
+    return "FINISHED" in r, tris, bounds, textured, shaders
 
 
 def write_manifest(resource, test_command):
@@ -328,7 +425,8 @@ def main():
     work = tempfile.mkdtemp(prefix="sz_export_")
     problems = []
     try:
-        notes = prepare_materials(ob, a.name, work, max_side)
+        notes = prepare_materials(ob, a.name, work, max_side, a.emissive, a.emissive_shader,
+                                  a.emissive_strength)
         fix_mesh_attributes(ob)
         drawable = make_drawable(ob, a.collision)
         drawable.name = a.name
@@ -358,9 +456,12 @@ def main():
         for path in (ydr, ytyp):
             if not os.path.isfile(path):
                 problems.append(f"missing output {path}")
-        ok, tris_back, bounds, textured = (False, 0, 0, False)
+        ok, tris_back, bounds, textured, shaders = (False, 0, 0, False, [])
         if os.path.isfile(ydr):
-            ok, tris_back, bounds, textured = read_back(ydr)
+            ok, tris_back, bounds, textured, shaders = read_back(ydr)
+            want = EMISSIVE_SHADERS[a.emissive_shader]
+            if any(n.startswith("emissive: ") for n in notes) and want not in shaders:
+                problems.append(f"{want} missing in the read-back .ydr (shaders: {', '.join(shaders)})")
             if not ok:
                 problems.append("Sollumz could not read the .ydr back")
             if tris_back != tris_in:
@@ -386,7 +487,7 @@ def main():
     if manifest is not None:
         print(f"wrote: {os.path.join(os.path.abspath(a.resource), 'fxmanifest.lua')}  (ytyps: {', '.join(manifest)})")
     print(f"read-back: {'ok' if ok else 'FAILED'}, {tris_back} tris, {bounds} bound object(s), "
-          f"texture {'embedded' if textured else 'none'}")
+          f"texture {'embedded' if textured else 'none'}, shaders: {', '.join(shaders) or 'none'}")
     for pr in problems:
         print(f"problem: {pr}")
     print(f"time: {time.time() - t0:.1f} s")

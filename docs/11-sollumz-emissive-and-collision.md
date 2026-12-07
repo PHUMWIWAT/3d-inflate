@@ -229,6 +229,10 @@ Operators: `sollumz.createshadermaterial(shader_index=…)` (`materials.py:348-3
   `node.texture_properties.embedded = True` (`sollumz_export_ydr.py:165-195`). That is fine for opaque emissive
   shaders. **`_alpha` / `_clip` / additive variants need an alpha-capable format** (e.g. BC3/DXT5), which the
   current script cannot write.
+- The exporter's `--emissive none|all|auto|<names>` option applies recipes C1/C2 headlessly with the opaque
+  shaders `emissive`, `emissivestrong` and `emissivenight` (`--emissive-shader`, `--emissive-strength`). An
+  untextured emissive material gets a 4x4 BC1 texture in its emission colour. Tested on 2026-12-07: the chosen
+  shader and `emissiveMultiplier` survive a Sollumz read-back of the `.ydr`. Not yet tested in game.
 
 ### A9. Pitfalls (emissive)
 
