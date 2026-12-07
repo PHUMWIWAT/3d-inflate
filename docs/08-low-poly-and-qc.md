@@ -3,17 +3,13 @@
 > **Agent version:** the skill reads `references/low-poly-standards.md`, `references/texture-materials.md` and `references/quality-control.md`. This doc is the design record; update the reference when the rules change.
 
 > Added from the "low poly" brief and Sand3D rules 8–10 (inspect → triangle budget → validate separately).
-> The numbers below are **suggested starting values**; adjust per server.
 
-## Triangle budget
+## Triangle count
 
-| Asset type | Examples | Budget (LOD0) |
-|------------|----------|---------------|
-| Tiny | bottles, cups, phones, food | 100 – 800 |
-| Small | small signs, plushies, boxes | 300 – 1,500 |
-| Medium | chairs, tables, bins, lanterns | 800 – 3,000 |
-| Large | shop signs, cabinets, kiosks | 2,000 – 8,000 |
-| Very large | structures, stages | 5,000 – 20,000 |
+No fixed budget per asset type (removed 2026-12-07). Model size does not predict the detail a
+prop needs, and FiveM handles dense props well, so the count is chosen per job: the user's or
+server's limit when given (`--max-tris N`), otherwise enough for a clean silhouette and the
+requested detail. Hard limit: 65,535 vertices per GTA geometry; split bigger meshes by material.
 
 **LODs** (if made): LOD1 ≈ 50%, LOD2 ≈ 25%, Very Low ≈ 10% of LOD0
 
@@ -39,7 +35,7 @@
 ## Quality control checklist (`references/quality-control.md`)
 
 ### Geometry
-- [ ] Triangles ≤ budget for the asset type
+- [ ] Triangles ≤ the job's limit, if one was set
 - [ ] Manifold / watertight (for solid objects)
 - [ ] No duplicate vertices / degenerate faces
 - [ ] Normals point the right way
@@ -73,7 +69,7 @@ Implemented in [`scripts/validation/check_mesh.py`](../skills/3d-inflate/scripts
 no packages**, so any agent can run it. Reads `.glb/.gltf/.obj` (Y-up) and reports in Z-up metres.
 
 ```text
-$ python scripts/validation/check_mesh.py out/table.glb --type small
+$ python scripts/validation/check_mesh.py out/table.glb --max-tris 1500
 tris: 60 / 1500                              OK
 degenerate faces: 0                          OK
 duplicate faces: 0                           OK
@@ -90,7 +86,7 @@ RESULT: PASS
 
 | Check | Rule | On failure |
 |-------|------|-----------|
-| tris | ≤ `--max-tris N`, or the upper budget for `--type tiny/small/medium/large/very-large` | FAIL |
+| tris | ≤ `--max-tris N` when given; otherwise only reported | FAIL |
 | ngons | no faces with > 4 corners (OBJ only; glTF is always triangles) | FAIL |
 | degenerate / duplicate faces | none | FAIL |
 | manifold | no open or non-manifold edges after welding by position | FAIL (`--allow-open` → WARN for flat signs/cards) |

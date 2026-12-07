@@ -93,7 +93,7 @@
 |------|----------------|
 | `modeling-techniques.md` | Technique selection table (see [06](06-modeling-techniques.md)) |
 | `inflate-workflow.md` | Step-by-step Inflate algorithm + parameter values (see [04](04-inflate-workflow.md)) |
-| `low-poly-standards.md` | Triangle budget per asset type, LODs, topology rules |
+| `low-poly-standards.md` | Triangle count guidance, LODs, topology rules |
 | `blender-python.md` | Common `bpy` snippets, running headless, pitfalls |
 | `texture-materials.md` | UVs, texture sizes, formats (DDS/DXT), GTA V shaders |
 | `fivem-assets.md` | YDR/YTD/YTYP/YBN, `fxmanifest.lua`, stream folder |

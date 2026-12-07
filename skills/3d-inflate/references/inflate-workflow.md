@@ -98,7 +98,7 @@ z_back  = -(r + (T/2 - r) * profile(q) * back_scale)
 ### 9. Validate
 
 ```bash
-python scripts/validation/check_mesh.py out/logo.glb --type small
+python scripts/validation/check_mesh.py out/logo.glb
 ```
 
 Flat signs and stickers without a back are open on purpose: add `--allow-open`.

@@ -36,7 +36,7 @@ Open the PNGs and look at them.
 ## 2. Mesh validator
 
 ```bash
-python scripts/validation/check_mesh.py out/model.glb --type small
+python scripts/validation/check_mesh.py out/model.glb --max-tris 5000   # limit optional
 ```
 
 Pure Python 3.8+, no packages. Reads `.glb/.gltf/.obj` as Y-up and reports Z-up metres
@@ -44,7 +44,7 @@ Pure Python 3.8+, no packages. Reads `.glb/.gltf/.obj` as Y-up and reports Z-up 
 
 | Check | Rule | On failure |
 |-------|------|-----------|
-| tris | ≤ `--max-tris N`, or the upper budget of `--type tiny/small/medium/large/very-large` | FAIL |
+| tris | ≤ `--max-tris N` when given; otherwise only reported | FAIL |
 | ngons | no faces with > 4 corners (OBJ only) | FAIL |
 | degenerate / duplicate faces | none | FAIL |
 | manifold | no open or non-manifold edges after welding by position | FAIL (`--allow-open` → WARN) |
@@ -60,7 +60,7 @@ Pure Python 3.8+, no packages. Reads `.glb/.gltf/.obj` as Y-up and reports Z-up 
 ## 3. Checklist
 
 ### Geometry
-- [ ] Triangles ≤ budget for the asset type
+- [ ] Triangles ≤ the job's limit, if one was set; no detail finer than play distance shows
 - [ ] Manifold / watertight (solid objects)
 - [ ] No duplicate vertices / degenerate faces
 - [ ] Normals point outward

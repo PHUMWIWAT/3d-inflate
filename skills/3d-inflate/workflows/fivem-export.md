@@ -16,7 +16,7 @@ Pick the preset and real-world size from `references/inflate-workflow.md` and `r
 ## 2. Check it
 
 ```bash
-python scripts/validation/check_mesh.py out/bear.glb --type small
+python scripts/validation/check_mesh.py out/bear.glb
 blender -b -P scripts/blender/render_preview.py -- --input out/bear.glb --out out/preview --with-ped
 ```
 

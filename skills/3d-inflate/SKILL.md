@@ -28,7 +28,7 @@ If something is missing, say what is missing and stop at the last step you can f
 
 ## Workflow
 
-1. **Read the input.** Image(s), description, target game, real-world size in metres, poly budget.
+1. **Read the input.** Image(s), description, target game, real-world size in metres, triangle limit (if any).
    Ask only if the target size or game is unknown and cannot be guessed from the object.
 2. **Pick the technique** (details: `references/modeling-techniques.md`):
    - Flat or front-readable object (sign, logo, sticker, icon, 2D art) → Inflate / Extrusion
@@ -43,11 +43,11 @@ If something is missing, say what is missing and stop at the last step you can f
    blender -b -P scripts/blender/render_preview.py -- --input out/model.glb --out out/preview/ --with-ped
    ```
    Look at the images. Compare silhouette and colours with the source image, and size with the 1.818 m player.
-5. **Optimize** in Blender: triangle budget, clean topology, UVs, metres, origin at bottom centre
+5. **Optimize** in Blender: triangle count (to `--max-tris` when a limit is set), clean topology, UVs, metres, origin at bottom centre
    (`references/low-poly-standards.md`, `references/texture-materials.md`).
 6. **Validate** until it passes:
    ```bash
-   python scripts/validation/check_mesh.py out/model.glb --type small
+   python scripts/validation/check_mesh.py out/model.glb          # add --max-tris N when there is a limit
    ```
    Exit `0` = PASS, `1` = FAIL (fix what it lists), `2` = unreadable file.
    Use `--allow-open` only for flat signs, cards and other open shapes on purpose.
@@ -71,17 +71,17 @@ python scripts/blender/inflate_from_png.py --input in/bear.png --output out/bear
 - Exit `0` = written, `1` = written but over `--max-tris`, `2` = error.
 - All flags and the method: `references/inflate-workflow.md`.
 
-## Low-Poly Budgets (LOD0)
+## Triangle Count
 
-| Asset (`--type`) | Examples | Triangles |
-|------------------|----------|-----------|
-| `tiny` | bottle, cup, food | 300–3,000 |
-| `small` | small sign, plush, box | 1,000–6,000 |
-| `medium` | chair, table, lamp | 3,000–12,000 |
-| `large` | shop sign, cabinet | 8,000–30,000 |
-| `very-large` | structure, stage | 20,000–80,000 |
+There is no fixed budget per asset type. Size and detail do not track each other: a small prop
+may need fine detail and a big sign may need very little, and FiveM handles dense props well.
+Pick the count per job:
 
-FiveM handles these budgets well; go lower when the look or the server needs it. One GTA geometry holds at most 65,535 vertices: split bigger meshes by material.
+- Use the user's or server's number when there is one, and pass it as `--max-tris N`.
+- Otherwise build for the look: enough triangles for a clean silhouette and the requested
+  detail, no more. Detail smaller than what is visible at play distance goes into the texture.
+- Hard engine limit: one GTA geometry holds at most 65,535 vertices. Split bigger meshes by
+  material so each part stays under it.
 
 Textures: power of two, at most 1024 for props, one atlas per prop when possible.
 Units: 1 Blender unit = 1 m = 1 GTA unit. Origin at bottom centre, Z = 0 is the ground.
@@ -119,7 +119,7 @@ https://github.com/Sandflow-ai/sand3d
    of manually constructing every vertex.
 7. Keep geometry editable and reproducible.
 8. Inspect the generated mesh before optimization.
-9. Control triangle budgets for game performance.
+9. Keep triangle counts sensible for the look and the server; no fixed per-type budget.
 10. Export and validate the final asset separately.
 
 ### Important
@@ -172,7 +172,7 @@ Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollum
 | `references/sand3d/api-usage.md` | Writing Sand3D code: real names, keywords, material presets |
 | `references/sand3d/examples/README.md` | Finding a real program to adapt |
 | `references/blender-python.md` | Writing or running Blender scripts |
-| `references/low-poly-standards.md` | Budgets, LODs, topology |
+| `references/low-poly-standards.md` | Triangle count, LODs, topology |
 | `references/texture-materials.md` | UVs, texture size and format, shaders |
 | `references/quality-control.md` | Before delivering any asset |
 | `references/fivem-assets.md` | Exporting to FiveM |

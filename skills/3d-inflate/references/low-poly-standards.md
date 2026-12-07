@@ -1,22 +1,21 @@
 # Low-Poly Standards
 
-Starting values; adjust to the target server.
+Rules for game-ready props; the triangle count is chosen per job.
 
-## Triangle budget (LOD0)
+## Triangle count (LOD0)
 
-| `--type` | Examples | Budget |
-|----------|----------|--------|
-| `tiny` | bottle, cup, phone, food | 300 – 3,000 |
-| `small` | small sign, plush, box | 1,000 – 6,000 |
-| `medium` | chair, table, bin, lantern | 3,000 – 12,000 |
-| `large` | shop sign, cabinet, kiosk | 8,000 – 30,000 |
-| `very-large` | structure, stage | 20,000 – 80,000 |
+There is no fixed budget per asset type. Size and detail do not track each other: a small prop
+may need fine detail and a big sign may need very little, and FiveM handles dense props well.
+Pick the count per job:
 
-`scripts/validation/check_mesh.py --type <name>` checks against the upper value.
+- Use the user's or server's number when there is one, and pass it as `--max-tris N`.
+- Otherwise build for the look: enough triangles for a clean silhouette and the requested
+  detail, no more. Detail smaller than what is visible at play distance goes into the texture.
+- Hard engine limit: one GTA geometry holds at most 65,535 vertices. Split bigger meshes by
+  material so each part stays under it.
 
-These budgets are sized for FiveM, which streams props of this size without trouble. For a
-strict low-poly look or a crowded server, pass a lower `--max-tris`. A single GTA geometry is
-limited to 65,535 vertices; split larger meshes by material so each part stays under it.
+`scripts/validation/check_mesh.py --max-tris N` fails a model over N; without it the count is only
+reported.
 
 LODs (when made): LOD1 ≈ 50%, LOD2 ≈ 25%, Very Low ≈ 10% of LOD0.
 

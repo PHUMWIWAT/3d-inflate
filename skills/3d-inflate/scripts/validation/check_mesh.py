@@ -2,14 +2,14 @@
 
 Usage:
     python scripts/validation/check_mesh.py out/logo.glb --max-tris 800
-    python scripts/validation/check_mesh.py out/chair.glb --type medium
-    python scripts/validation/check_mesh.py out/sign.obj --type small --allow-open --json
+    python scripts/validation/check_mesh.py out/chair.glb
+    python scripts/validation/check_mesh.py out/sign.obj --allow-open --json
 
 Input: .glb / .gltf / .obj. Both are read as Y-up (glTF standard, Blender's default OBJ export) and
 reported in Z-up metres, like Blender and GTA V. Pass --z-up for an OBJ that is already Z-up.
 
 Checks (FAIL = blocks delivery, WARN = look at it):
-    tris            <= budget (--max-tris, or the --type budget from references/low-poly-standards.md)       FAIL
+    tris            <= --max-tris when given; otherwise reported only              FAIL / INFO
     ngons           faces with more than 4 corners (OBJ)                           FAIL
     degenerate      zero-area faces                                                FAIL
     duplicate faces same corners twice                                             FAIL
@@ -33,7 +33,6 @@ import struct
 import sys
 
 PED_HEIGHT = 1.818  # references/scale/player_ped_ref
-BUDGETS = {"tiny": 3000, "small": 6000, "medium": 12000, "large": 30000, "very-large": 80000}
 WELD = 1e-5          # metres; positions closer than this count as the same point
 AREA_EPS = 1e-10     # m^2
 UV_EPS = 1e-4
@@ -307,9 +306,7 @@ def analyse(faces, z_up_input):
 def main():
     ap = argparse.ArgumentParser(prog="check_mesh.py", description="Validate a mesh for the FiveM prop pipeline.")
     ap.add_argument("input")
-    g = ap.add_mutually_exclusive_group()
-    g.add_argument("--max-tris", type=int, help="triangle budget")
-    g.add_argument("--type", choices=list(BUDGETS), help="asset type; uses the upper budget from references/low-poly-standards.md")
+    ap.add_argument("--max-tris", type=int, help="optional triangle limit; without it the count is only reported")
     ap.add_argument("--allow-open", action="store_true", help="open edges are a warning (flat signs, cards, inflated fronts)")
     ap.add_argument("--max-size", type=float, help="fail if any side is longer than this (metres)")
     ap.add_argument("--origin-tol", type=float, default=0.01, help="allowed offset of the origin from bottom centre (m)")
@@ -336,7 +333,7 @@ def main():
         print(f"ERROR: cannot read {a.input}: {e}", file=sys.stderr)
         sys.exit(2)
 
-    budget = a.max_tris or (BUDGETS[a.type] if a.type else None)
+    budget = a.max_tris
     rows = []  # (label, value, status)
 
     def row(label, value, ok, warn=False):
@@ -345,7 +342,7 @@ def main():
     if budget:
         row("tris", f"{r['tris']} / {budget}", r["tris"] <= budget)
     else:
-        rows.append(("tris", f"{r['tris']} (no budget: pass --max-tris or --type)", "INFO"))
+        rows.append(("tris", f"{r['tris']} (no limit set)", "INFO"))
     if ext == ".obj":
         row("ngons", r["ngons"], r["ngons"] == 0)
     row("degenerate faces", r["degenerate"], r["degenerate"] == 0)
