@@ -136,6 +136,11 @@ Start at [docs/README.md](docs/README.md).
 ## Credits
 
 `skills/3d-inflate/references/sand3d/api-usage.md` and `skills/3d-inflate/references/sand3d/examples/`
-are derived from the [Sand3D Nature dataset](https://huggingface.co/datasets/Sandflow/sand3d-nature)
-by Sandflow, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each example keeps a
-header naming its source asset. [sand3d](https://github.com/Sandflow-ai/sand3d) is Apache-2.0.
+are derived from the Sand3D datasets by Sandflow
+([Nature](https://huggingface.co/datasets/Sandflow/sand3d-nature),
+[Objaverse](https://huggingface.co/datasets/Sandflow/sand3d-objaverse),
+[CAD](https://huggingface.co/datasets/Sandflow/sand3d-cad),
+[Articraft](https://huggingface.co/datasets/Sandflow/sand3d-articraft)), licensed
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Objaverse, CAD and Articraft programs adapt
+third-party objects (CC BY 4.0, CC0 or Apache-2.0); each example keeps a header naming its source asset,
+the original author and licence. [sand3d](https://github.com/Sandflow-ai/sand3d) is Apache-2.0.

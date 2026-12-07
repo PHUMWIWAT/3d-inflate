@@ -28,9 +28,9 @@ pip install sand3d
 | File | Use |
 |------|-----|
 | `api-usage.md` | Real function names, how many programs use each, common keywords and one real call. Read before writing Sand3D code, so you do not guess names. |
-| `examples/` | 41 real low-poly programs (≤ 5,000 triangles, semantic score ≥ 0.9), two per domain. Open the closest one and adapt it. `examples/README.md` lists them. |
+| `examples/` | 117 real programs in four folders: `nature/` (41 low-poly plants, rocks, terrain), `objaverse/` (29 everyday props), `articraft/` (35 props with moving parts), `cad/` (12 precise mechanical parts). Open the closest one and adapt it. `examples/README.md` says which folder fits. |
 
-Both come from the Sand3D Nature dataset (credit below). To find more programs, see
+Both come from the four Sand3D datasets (credit below). To find more programs, see
 "More examples" at the end.
 
 ## Units: millimetres
@@ -158,20 +158,46 @@ Most dataset programs are far above FiveM budgets (median about 69,000 triangles
 low, prefer `smooth=False`, avoid `tufts` / `scatter` with large counts, and check the GLB with
 `scripts/validation/check_mesh.py` before you export.
 
+## Moving parts (Articraft)
+
+Articraft programs make parts move with `s3d.joint(name, child, frame, kind=..., axis=..., range=...)`
+(`revolute` in degrees, `prismatic` in millimetres, `continuous` for free spin), placed on a frame
+from `s3d.local(part, x, y, z)`. For FiveM, keep each moving part as its own object and put its
+origin on that frame: a door on its hinge, a drawer at its slide start. Animate it with the rigging
+route (`../rigging-animation.md`) or move it from a script in game.
+
 ## More examples (maintainers)
 
-The full dataset has 10,057 programs. `scripts/sand3d/dataset_tool.py` searches the parquet files
-(download them from the dataset page; needs `pip install pyarrow`):
+| Dataset | Programs | Written under |
+|---------|---------:|---------------|
+| [Nature](https://huggingface.co/datasets/Sandflow/sand3d-nature) | 10,057 | sand3d 1.7.0 |
+| [Objaverse](https://huggingface.co/datasets/Sandflow/sand3d-objaverse) | 66,887 | sand3d 1.5.0 |
+| [CAD](https://huggingface.co/datasets/Sandflow/sand3d-cad) | 24,495 | sand3d 1.5.0 |
+| [Articraft](https://huggingface.co/datasets/Sandflow/sand3d-articraft) | 9,209 (9,139 articulated) | sand3d 1.5.0 |
+
+`scripts/sand3d/dataset_tool.py` searches the parquet files (download the `data/<name>/` folder of
+a dataset into a folder named after it, e.g. `docs/parquet/articraft/`; needs `pip install pyarrow`):
 
 ```bash
-python scripts/sand3d/dataset_tool.py search --data path/to/parquet --style low-poly --text bench --max-tris 5000 --show 1
+python scripts/sand3d/dataset_tool.py search --data docs/parquet/nature --style low-poly --text bench --max-tris 5000 --show 1
+python scripts/sand3d/dataset_tool.py search --data docs/parquet/articraft --articulated --text door --max-chars 3000 --show 1
+python scripts/sand3d/dataset_tool.py search --data docs/parquet/objaverse --family "weapon or armour" --min-fscore 0.95 --show 1
 ```
 
-It also rebuilds `api-usage.md` (`stats`) and `examples/` (`examples`).
+Only Nature has `--style`, `--domain`, `--max-tris` and `--min-score`. The others are filtered with
+`--family`, `--source`, `--min-fscore` (how closely the program matches its source object),
+`--articulated` / `--rigid` and `--min-chars` / `--max-chars`.
+
+It also rebuilds `api-usage.md` (`stats`, with `--data` once per dataset) and `examples/<dataset>/`
+(`examples`). The commands used are in each `examples/<dataset>/README.md`.
 
 ## Credit
 
-`api-usage.md` and `examples/` are derived from the
-[Sand3D Nature dataset](https://huggingface.co/datasets/Sandflow/sand3d-nature) by Sandflow,
-licensed CC BY 4.0. Keep the source header in any example you copy or adapt. The sand3d library
-is Apache-2.0.
+`api-usage.md` and `examples/` are derived from the Sand3D datasets by Sandflow
+([Nature](https://huggingface.co/datasets/Sandflow/sand3d-nature),
+[Objaverse](https://huggingface.co/datasets/Sandflow/sand3d-objaverse),
+[CAD](https://huggingface.co/datasets/Sandflow/sand3d-cad),
+[Articraft](https://huggingface.co/datasets/Sandflow/sand3d-articraft)), licensed CC BY 4.0.
+Objaverse, CAD and Articraft programs adapt third-party objects: their own licence and attribution
+also apply, and each example's header carries them. Keep the header in any example you copy or
+adapt. The sand3d library is Apache-2.0.

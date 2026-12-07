@@ -214,12 +214,17 @@ on the input image and required object.
 
 Before writing Sand3D code, read `references/sand3d/api-usage.md` for real function names,
 keywords and material presets, and open the closest program in `references/sand3d/examples/`
-(41 low-poly programs, two per domain). Adapt it rather than inventing calls.
+(117 programs: `nature/` plants, rocks and terrain; `objaverse/` everyday props; `articraft/`
+props with moving parts such as doors, drawers, gates and lamps; `cad/` precise mechanical parts).
+Adapt it rather than inventing calls.
 
 - Code is in millimetres; `s3d.export(model, "out/x.glb")` writes metres.
 - Keep `s3d.facets(n, smooth=False)` low for the low-poly look and the triangle budget.
 - The GLB has no UVs: unwrap in Blender before `check_mesh.py` and export.
-- Examples come from the Sand3D Nature dataset by Sandflow (CC BY 4.0): keep their source header.
+- Examples come from the Sand3D datasets by Sandflow (CC BY 4.0); Objaverse, CAD and Articraft
+  ones also adapt third-party objects. Keep each file's header: it carries the credit and the
+  original object's attribution and licence.
+- Articraft `s3d.joint` parts become separate objects with their origin on the joint frame.
 
 Use the API and assembly guidelines of the installed Sand3D version (`pip show sand3d`).
 Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollumz.
@@ -276,7 +281,7 @@ after the normal steps 1-7: the parted model with each part's origin on its pivo
 | `references/inflate-workflow.md` | Building from a PNG silhouette |
 | `references/sand3d/overview.md` | Building procedurally with Sand3D |
 | `references/sand3d/api-usage.md` | Writing Sand3D code: real names, keywords, material presets |
-| `references/sand3d/examples/README.md` | Finding a real program to adapt |
+| `references/sand3d/examples/README.md` | Finding a real program to adapt (nature, objaverse, articraft, cad) |
 | `references/blender-python.md` | Writing or running Blender scripts |
 | `references/hard-surface.md` | Weapons, tools, machined props; Blender 4.1+/5.x normals, bevel and boolean API |
 | `references/low-poly-standards.md` | Triangle count, LODs, topology |

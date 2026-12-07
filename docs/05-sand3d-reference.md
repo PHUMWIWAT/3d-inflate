@@ -149,6 +149,18 @@ on the input image and required object.
 > lantern sketch tested with sand3d 1.7.0. See `skills/3d-inflate/references/sand3d/`. Facts found:
 > Python 3.13 or 3.11 only, code in millimetres, GLB exported in metres, no UVs in the GLB.
 
+> **Update (2026-12-07, later):** added the other three Sand3D datasets next to Nature:
+> [Objaverse](https://huggingface.co/datasets/Sandflow/sand3d-objaverse) (66,887 everyday objects
+> rebuilt from Sketchfab models), [CAD](https://huggingface.co/datasets/Sandflow/sand3d-cad) (24,495
+> mechanical parts from Zero-To-CAD and CADFS) and
+> [Articraft](https://huggingface.co/datasets/Sandflow/sand3d-articraft) (9,209 objects, almost all
+> with `s3d.joint` moving parts). All are CC BY 4.0, but each row adapts a third-party object whose
+> licence and attribution also apply, so every example header keeps them. These three sets have no
+> prompt, style or triangle count, rank quality by `f_score`, and were written under sand3d 1.5.0.
+> `api-usage.md` now covers all 110,648 programs with a per-dataset share column and a Joints
+> section; examples moved to `examples/<dataset>/` (41 + 29 + 35 + 12). Parquet lives in
+> `docs/parquet/<dataset>/` (git-ignored).
+
 ## Example code skeleton (concept — check against the installed version's real API)
 
 ```python
