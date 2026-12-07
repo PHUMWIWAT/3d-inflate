@@ -45,3 +45,6 @@ desktop.ini
 # Secrets
 .env
 .env.*
+
+# Local parquet data
+docs/parquet/
