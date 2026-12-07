@@ -24,6 +24,10 @@ Spec (JSON):
   bone's head (the part's pivot). It is converted to the bone's local quaternion, so you never need
   to know which way the bone points. A child bone turns with its parent, as in the game.
 - "loc": metres along the model axes, from the rest position.
+- "scale": [x, y, z] factors along the model axes (1 = rest), for squash and stretch. The part
+  scales around its pivot and its child parts scale with it. Only bones that have a "scale" in a
+  clip get scale keys (a BoneScale track in the .ycd). Exact for bones made by rig_parts.py, which
+  are aligned with the model axes; for other bones each factor goes to the nearest local axis.
 - A bone keyed in one clip and not another stays at rest in the other.
 - "end": last frame (the clip lasts end / fps seconds). Start is always frame 0.
 - "interp": LINEAR (default), BEZIER or CONSTANT. "cycle": true copies frame 0 onto "end" for
@@ -97,6 +101,17 @@ def model_to_local_loc(bone, loc):
     return bone.matrix_local.to_3x3().inverted() @ Vector(loc)
 
 
+def model_to_local_scale(bone, scale):
+    """Scale factors along the model axes -> the bone's local axes (nearest axis match)."""
+    b = bone.matrix_local.to_3x3()
+    out = []
+    for i in range(3):
+        axis = b.col[i]
+        j = max(range(3), key=lambda k: abs(axis[k]))
+        out.append(float(scale[j]))
+    return Vector(out)
+
+
 def apply_spec(arm, spec, log=print):
     """Create one action per clip on `arm`. Returns {clip: (end_frame, [bones])}."""
     scn = bpy.context.scene
@@ -128,6 +143,7 @@ def apply_spec(arm, spec, log=print):
             pb.rotation_mode = "QUATERNION"
             pb.location = (0, 0, 0)
             pb.rotation_quaternion = (1, 0, 0, 0)
+            pb.scale = (1, 1, 1)
         for bone_name, frames in keys.items():
             pb = arm.pose.bones.get(bone_name)
             if pb is None:
@@ -135,6 +151,7 @@ def apply_spec(arm, spec, log=print):
             frames = sorted(([int(f), dict(v)] for f, v in frames), key=lambda x: x[0])
             if c.get("cycle") and frames[-1][0] != end:
                 frames.append([end, dict(frames[0][1])])
+            scaled = any("scale" in v for _f, v in frames)
             prev = None
             for frame, val in frames:
                 if not 0 <= frame <= end:
@@ -147,6 +164,9 @@ def apply_spec(arm, spec, log=print):
                 pb.location = model_to_local_loc(pb.bone, val.get("loc", (0, 0, 0)))
                 pb.keyframe_insert("rotation_quaternion", frame=frame)
                 pb.keyframe_insert("location", frame=frame)
+                if scaled:
+                    pb.scale = model_to_local_scale(pb.bone, val.get("scale", (1, 1, 1)))
+                    pb.keyframe_insert("scale", frame=frame)
         for fc in iter_fcurves(act):
             for kp in fc.keyframe_points:
                 kp.interpolation = interp
@@ -159,6 +179,7 @@ def apply_spec(arm, spec, log=print):
     for pb in arm.pose.bones:
         pb.location = (0, 0, 0)
         pb.rotation_quaternion = (1, 0, 0, 0)
+        pb.scale = (1, 1, 1)
     return made
 
 

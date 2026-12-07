@@ -17,6 +17,10 @@ Run with Blender:
               Default: the parts keyed in --anim, or every part when there is no --anim.
               Other parts ride on the bone of their nearest movable ancestor, else the root.
 --ignore      comma-separated patterns of objects to drop (default: *player_ped_ref*,*collision*)
+--soft        comma-separated name patterns of movable parts that bend instead of turning stiffly
+              (stems, tails, antennae, cloth flaps): each vertex is shared between the parent
+              bone and the part's own bone, from 100 % parent at the pivot to 100 % own bone at
+              the far end (smoothstep). Other parts stay rigid.
 --anim        animation spec JSON (format: scripts/blender/animate_bones.py)
 --preview     folder: renders the first and last frame of every clip (workbench) to check motion
 --glb         also write a GLB with the rig and every clip (for viewers / other engines)
@@ -54,6 +58,7 @@ def parse_args():
     p.add_argument("--name", required=True)
     p.add_argument("--movable", default="")
     p.add_argument("--ignore", default="*player_ped_ref*,*collision*")
+    p.add_argument("--soft", default="")
     p.add_argument("--anim")
     p.add_argument("--preview")
     p.add_argument("--glb")
@@ -149,6 +154,39 @@ def skin(arm, meshes, bone_of):
         mod.object = arm
         m.parent = arm
         m.matrix_parent_inverse = Matrix.Identity(4)
+
+
+def soften(arm, meshes, bone_of, pats):
+    """Blend the weights of matching parts from the parent bone (at the pivot) to their own bone."""
+    done = []
+    for m in meshes:
+        if not matches(m.name, pats):
+            continue
+        b = arm.data.bones.get(bone_of[m])
+        if b is None or b.parent is None or b.name != m.name:
+            continue  # not a movable part with its own bone
+        pivot = b.head_local.copy()
+        vs = m.data.vertices
+        centre = sum((v.co for v in vs), Vector()) / max(1, len(vs))
+        axis = centre - pivot
+        if axis.length < 1e-6:
+            continue
+        axis.normalize()
+        far = max((v.co - pivot).dot(axis) for v in vs)
+        if far <= 1e-6:
+            continue
+        own = m.vertex_groups[b.name]
+        par = m.vertex_groups.get(b.parent.name) or m.vertex_groups.new(name=b.parent.name)
+        for v in vs:
+            t = min(1.0, max(0.0, (v.co - pivot).dot(axis) / far))
+            w = t * t * (3 - 2 * t)
+            own.add([v.index], w, "REPLACE")
+            if w < 1.0:
+                par.add([v.index], 1.0 - w, "REPLACE")
+            else:
+                par.remove([v.index])
+        done.append(m.name)
+    return done
 
 
 def check_weights(arm, meshes):
@@ -256,6 +294,7 @@ def main():
 
     arm, bone_of = build_armature(a.name, meshes, movable)
     skin(arm, meshes, bone_of)
+    softened = soften(arm, meshes, bone_of, patterns(a.soft)) if a.soft else []
     problems = check_weights(arm, meshes)
 
     clips = animate_bones.apply_spec(arm, spec) if spec else {}
@@ -277,6 +316,8 @@ def main():
         print(f"  bone {b.name}  parent {parent}  pivot ({h.x:.3f}, {h.y:.3f}, {h.z:.3f})")
     for m in meshes:
         print(f"  part {m.name} -> bone {bone_of[m]}  ({len(m.data.polygons)} faces)")
+    if softened:
+        print(f"soft (bend) weights: {', '.join(softened)}")
     for p in previews:
         print(f"preview: {p}")
     print(f"wrote: {out}")

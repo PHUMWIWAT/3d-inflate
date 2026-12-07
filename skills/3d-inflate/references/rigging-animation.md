@@ -42,7 +42,11 @@ What `rig_parts.py` does:
    Movable = the parts keyed in `--anim`, or `--movable "door_*,lid"`, or every part.
    Non-movable parts ride on the nearest movable ancestor's bone, else the root.
 3. Rigid skin: every vertex of a part 100 % on its bone (vertex group = bone name, Armature
-   modifier). This is how GTA animates props; there is no bending.
+   modifier). This is how GTA animates props: the part turns as one piece.
+   `--soft "*_stem_*,*_tail"` makes the matching parts bend instead (stems, tails, antennae,
+   cloth flaps): each vertex is shared between the parent bone and the part's own bone, 100 %
+   parent at the pivot to 100 % own bone at the far end (smoothstep), at most 2 weights per
+   vertex. A rotation then curves the part like a bending stalk. Rigid stays the default.
 4. Weight check: every vertex has 1-4 bone weights summing to 1 (GTA limit: 4 per vertex).
 5. `--anim` keys the clips (format below), `--preview` renders frame 0, middle and end of every
    clip. **Look at them**: the part must swing around the right edge and not pass through others.
@@ -128,6 +132,11 @@ Ped rules:
   bone head. The script converts it to the bone's local quaternion, so bone roll never matters.
   Sign check: a lid hinged at the back opens with a negative X rotation.
 - `loc`: metres from the rest position, model axes. `end`: last frame; the clip is `end / fps` s.
+- `scale`: `[x, y, z]` factors along the model axes (1 = rest) around the bone head, for squash
+  and stretch (`[1.1, 1.1, 0.8]` squashes, `[0.95, 0.95, 1.15]` stretches). Child parts scale
+  with their parent. Only bones that have a `scale` in a clip get a scale track (the `.ycd`
+  BoneScale track, type 2); the exporter sets the ScaleX/Y/Z bone flags. Example with soft stems,
+  scale and glow: `examples/glow_mushroom_log/`.
 - `interp`: LINEAR (default), BEZIER (ease in and out), CONSTANT. `cycle: true` repeats frame 0
   at `end` so a loop does not pop.
 - Clip names: lower case ASCII, no spaces. They become the in-game clip names.

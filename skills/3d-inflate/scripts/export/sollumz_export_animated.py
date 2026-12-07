@@ -17,6 +17,7 @@ Run with Blender (Sollumz add-on enabled, with its dependencies):
 --ycd-only     write only the clip dictionary (animations for a game skeleton, e.g. a ped)
 --out DIR / --resource DIR   as in sollumz_export_ydr.py; --resource also writes fxmanifest.lua
 --collision mesh|none        a static mesh bound of the rest pose (default mesh)
+--emissive / --emissive-shader / --emissive-strength   glowing materials, as in sollumz_export_ydr.py
 
 Sollumz 2.9 writes clip dictionaries only as CodeWalker XML (<dict>.ycd.xml). FiveM streams
 binary .ycd: convert it with CodeWalker (RPF Explorer > Import XML, or
@@ -45,7 +46,7 @@ import sollumz_export_ydr as base  # noqa: E402  (shared material / ytyp / manif
 
 SOLLUMZ = base.SOLLUMZ
 TEMPLATE_ANIM_TEST = os.path.join(os.path.dirname(base.TEMPLATE_MANIFEST), "client_anim_test.lua")
-ANIM_FLAGS = ("RotX", "RotY", "RotZ", "TransX", "TransY", "TransZ")
+ANIM_FLAGS = ("RotX", "RotY", "RotZ", "TransX", "TransY", "TransZ", "ScaleX", "ScaleY", "ScaleZ")
 
 
 def fail(msg, code=2):
@@ -78,6 +79,11 @@ def parse_args():
     p.add_argument("--test-command", action="store_true",
                    help="with --resource: add client_anim_test.lua (/animprop, /playanim)")
     p.add_argument("--keep-blend")
+    p.add_argument("--emissive", default="none",
+                   help="glowing materials: none, all, auto (materials with emission in the source) "
+                        "or comma-separated material names (as sollumz_export_ydr.py)")
+    p.add_argument("--emissive-shader", choices=sorted(base.EMISSIVE_SHADERS), default="emissive")
+    p.add_argument("--emissive-strength", type=float, help="emissiveMultiplier 0-16")
     a = p.parse_args(argv)
     if not a.ycd_only and not a.name:
         p.error("--name is required (or use --ycd-only)")
@@ -288,6 +294,7 @@ def main():
     for pb in arm.pose.bones:
         pb.location = (0, 0, 0)
         pb.rotation_quaternion = (1, 0, 0, 0)
+        pb.scale = (1, 1, 1)
 
     problems, notes = [], []
     work = tempfile.mkdtemp(prefix="sz_anim_")
@@ -301,7 +308,9 @@ def main():
                 fail(f"no mesh is skinned to armature '{arm.name}' (use --ycd-only for animations alone)")
             ob = join_skinned(meshes, a.name)
             tris_in = sum(len(p.vertices) - 2 for p in ob.data.polygons)
-            notes += base.prepare_materials(ob, a.name, work, 1 << int(math.log2(max(4, a.texture_size))))
+            notes += base.prepare_materials(ob, a.name, work, 1 << int(math.log2(max(4, a.texture_size))),
+                                            emissive=a.emissive, emissive_shader=a.emissive_shader,
+                                            emissive_strength=a.emissive_strength)
             base.fix_mesh_attributes(ob)
             drawable = make_skinned_drawable(arm, ob, a.name, a.collision, a.collision_material)
             ytyp_name = a.ytyp or a.name

@@ -28,7 +28,9 @@ a Sollumz export to `.ydr` / `.ytyp`.
   parted model into a rigid-skinned rig (one bone per moving part, at its pivot), key clips from a small
   JSON spec, preview them, and export a skinned `.ydr` + clip dictionary + `.ytyp` for FiveM. The same
   exporter writes clip dictionaries alone for a GTA V ped skeleton imported with Sollumz. Example:
-  [`examples/animated_chest`](examples/animated_chest/README.md).
+  [`examples/animated_chest`](examples/animated_chest/README.md). Soft motion too: `--soft` parts bend
+  instead of turning stiffly, and `scale` keys give squash and stretch; with glowing spots exported as
+  emissive: [`examples/glow_mushroom_log`](examples/glow_mushroom_log/README.md).
 
 ## Supported agents
 
