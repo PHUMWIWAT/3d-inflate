@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Test and working output (regenerate with tests/run_inflate_tests.py)
+tests/out/
+/out/
+/input/
+/in/
+
+# Blender backups and autosaves
+*.blend1
+*.blend2
+*.blend@
+quit.blend
+
+# Generated game files outside the templates
+*.ydr
+*.ytd
+*.ytyp
+*.ybn
+!templates/**
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*~
+
+# Agent local settings
+.claude/settings.local.json
+.serena/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets
+.env
+.env.*

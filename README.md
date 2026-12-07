@@ -1,0 +1,105 @@
+# AI 3D Asset Artist
+
+An Agent Skill (`SKILL.md`) that turns PNG images into low-poly, game-ready 3D props and exports them
+for **FiveM (GTA V)**, with **RedM (RDR2)** support planned.
+
+The main technique is **inflate**: trace the image's silhouette, triangulate it, puff it up by distance
+to the edge, and mirror the back to get a closed, textured, low-poly mesh. The skill also covers
+procedural modeling (Sand3D / Blender Python) and image-to-3D, followed by Blender optimization and
+a Sollumz export to `.ydr` / `.ytyp`.
+
+## Features
+
+- **PNG → 3D mesh** (`inflate_from_png.py`): holes, islands, several pieces, text, images without alpha,
+  thin parts, tiny and very large inputs. Output is GLB or OBJ, closed, UV-mapped, with a bled texture.
+- **Presets**: `sign`, `sticker`, `plush` (default), `food`, `pillow`.
+- **Real-world scale**: give `--width-m` or `--height-m`; compare against a 1.818 m player ped reference.
+- **Quality check** (`check_mesh.py`): triangle budget, n-gons, degenerate/duplicate faces, manifold,
+  winding, normals, UVs, origin. No packages needed.
+- **Preview renders** (`render_preview.py`): front, back, side and three-quarter views, optionally with the ped.
+- **FiveM export** (`sollumz_export_ydr.py`): `.ydr` with embedded BC1 texture and collision, `.ytyp`
+  archetype, and optionally a complete resource with `fxmanifest.lua` and a spawn-test command.
+
+## Supported agents
+
+The skill follows the open Agent Skills format (`SKILL.md` with `name` / `description` frontmatter).
+
+| Agent | Support |
+|-------|---------|
+| Claude Code | Native skill |
+| OpenAI Codex | Native skill (`agents/openai.yaml`) |
+| Gemini CLI, Cursor, GitHub Copilot, OpenCode | Agent Skills |
+| Others | Ask the agent to read `SKILL.md` first, or copy it into `AGENTS.md` / `GEMINI.md` |
+
+## Requirements
+
+- Python 3.8+
+- For inflate: `python -m pip install numpy Pillow opencv-python-headless triangle`
+- [Blender](https://www.blender.org/) (run headless) for previews and export
+- [Sollumz](https://github.com/Sollumz/Sollumz) add-on installed and enabled in Blender, for GTA V export
+
+## Installation
+
+Copy (or clone) this folder into your agent's skills directory, for example for Claude Code:
+
+```bash
+git clone <repo-url> ~/.claude/skills/ai-3d-asset-artist
+```
+
+Then ask the agent something like: *"Turn this image into a low-poly FiveM prop, check its size and
+poly count, and export it."*
+
+## Quick start (manual)
+
+```bash
+# 1. Inflate a PNG into a mesh
+python scripts/blender/inflate_from_png.py --input in/bear.png --output out/bear.glb \
+    --preset plush --height-m 0.5 --max-tris 1200
+
+# 2. Check it
+python scripts/validation/check_mesh.py out/bear.glb --max-tris 1200
+
+# 3. Render previews next to the player ped
+blender -b -P scripts/blender/render_preview.py -- --input out/bear.glb --out out/preview/ --with-ped
+
+# 4. Export a FiveM resource
+blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/bear.glb --name bear_plush \
+    --resource out/my_props --collision-material CLOTH --test-command
+```
+
+Drop `out/my_props` into your server's `resources` folder, `ensure my_props`, and spawn it in game.
+Full steps: [workflows/fivem-export.md](workflows/fivem-export.md).
+
+## Project layout
+
+```
+SKILL.md                 Skill entry point (instructions the agent reads)
+agents/openai.yaml       OpenAI Codex metadata
+references/              Detailed guides loaded on demand (inflate, FiveM, RedM, QC, scale ped)
+scripts/blender/         inflate_from_png.py, render_preview.py
+scripts/export/          sollumz_export_ydr.py, dds.py (BC1 DDS writer)
+scripts/validation/      check_mesh.py
+templates/fivem/         fxmanifest.lua and spawn-test client script
+workflows/               Step-by-step workflows
+tests/                   Test images and the inflate test runner
+docs/                    Design docs, architecture and roadmap
+```
+
+## Tests
+
+```bash
+python tests/make_test_images.py     # writes tests/images/*.png
+python tests/run_inflate_tests.py    # inflates every image and runs check_mesh.py on each
+```
+
+Output goes to `tests/out/` (git-ignored).
+
+## Status
+
+- FiveM export: working (Blender + Sollumz, verified by reading the export back).
+- RedM: under evaluation (Sollumz_RDR). GTA V files do not work in RedM as is.
+- See [docs/10-roadmap.md](docs/10-roadmap.md) for open items.
+
+## Documentation
+
+Start at [docs/README.md](docs/README.md).

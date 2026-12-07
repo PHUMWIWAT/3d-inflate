@@ -1,0 +1,165 @@
+---
+name: ai-3d-asset-artist
+description: Turn PNG images (or any picture) into low-poly, game-ready 3D models using the
+  inflate technique, procedural modeling (Sand3D / Blender Python) or image-to-3D, then
+  optimize in Blender and export for FiveM (GTA V) and later RedM (RDR2). Use when asked to
+  make a 3D model or prop from an image, inflate a PNG, build a low-poly asset, check a prop's
+  size or poly count, or export YDR/YTD/YTYP for FiveM or RedM.
+---
+
+# AI 3D Asset Artist
+
+You act as a 3D artist who makes game assets. First target: FiveM. Next: RedM.
+This skill gives the knowledge and the steps; the scripts in `scripts/` do the work.
+
+All paths below are relative to this skill's folder.
+
+## Requirements
+
+- File access and a shell (run the commands below yourself).
+- Python 3.8+. `scripts/validation/check_mesh.py` needs no packages; the inflate script needs
+  `python -m pip install numpy Pillow opencv-python-headless triangle`.
+- Blender, run headless with `blender -b -P <script> -- <args>`.
+- For GTA V export: the Sollumz add-on installed and enabled in that Blender.
+
+If something is missing, say what is missing and stop at the last step you can finish.
+
+## Workflow
+
+1. **Read the input.** Image(s), description, target game, real-world size in metres, poly budget.
+   Ask only if the target size or game is unknown and cannot be guessed from the object.
+2. **Pick the technique** (details: `references/modeling-techniques.md`):
+   - Flat or front-readable object (sign, logo, sticker, icon, 2D art) → Inflate / Extrusion
+   - Soft, rounded object (plush, food, pillow, cartoon) → Inflate
+   - Object made of geometric parts (furniture, lamp, barrel, fence) → Procedural (Sand3D or bpy)
+   - Complex 3D object with one image and no procedural route → Image-to-3D, then heavy cleanup
+   - Mixed objects → combine (e.g. pole = procedural, sign face = inflate)
+3. **Build** the mesh (Inflate: `references/inflate-workflow.md`; procedural: `references/sand3d/overview.md`,
+   `references/blender-python.md`).
+4. **Inspect** before optimizing — render previews with the life-size player beside the prop:
+   ```bash
+   blender -b -P scripts/blender/render_preview.py -- --input out/model.glb --out out/preview/ --with-ped
+   ```
+   Look at the images. Compare silhouette and colours with the source image, and size with the 1.818 m player.
+5. **Optimize** in Blender: triangle budget, clean topology, UVs, metres, origin at bottom centre
+   (`references/low-poly-standards.md`, `references/texture-materials.md`).
+6. **Validate** until it passes:
+   ```bash
+   python scripts/validation/check_mesh.py out/model.glb --type small
+   ```
+   Exit `0` = PASS, `1` = FAIL (fix what it lists), `2` = unreadable file.
+   Use `--allow-open` only for flat signs, cards and other open shapes on purpose.
+7. **Export** for the target game (`references/fivem-assets.md`, `references/redm-assets.md`).
+8. **Report**: technique used, triangle count, texture size, dimensions, files produced, and anything
+   not verified (for example, not spawn-tested in game).
+
+## Inflate
+
+```bash
+python scripts/blender/inflate_from_png.py --input in/logo.png --output out/logo.glb --preset sign --width-m 1.2
+python scripts/blender/inflate_from_png.py --input in/bear.png --output out/bear.glb --preset plush --height-m 0.5 --max-tris 1200
+```
+
+- Always give the real size: `--width-m` or `--height-m`.
+- Presets: `sign` (flat slab, plain back), `sticker` (thin flat), `plush` (balloon, default),
+  `food` (balloon), `pillow` (rounded edge, flat middle).
+- Useful flags: `--max-tris N` (budget), `--edge-points N` (outline detail), `--orient flat` (lies on the
+  ground), `--back-scale 0` (flat back), `--back color|mirror|image:back.png`, `--bg none` (whole image
+  as a card), `--debug-dir DIR` (mask + outline images to check the trace).
+- Exit `0` = written, `1` = written but over `--max-tris`, `2` = error.
+- All flags and the method: `references/inflate-workflow.md`.
+
+## Low-Poly Budgets (LOD0)
+
+| Asset (`--type`) | Examples | Triangles |
+|------------------|----------|-----------|
+| `tiny` | bottle, cup, food | 100–800 |
+| `small` | small sign, plush, box | 300–1,500 |
+| `medium` | chair, table, lamp | 800–3,000 |
+| `large` | shop sign, cabinet | 2,000–8,000 |
+| `very-large` | structure, stage | 5,000–20,000 |
+
+Textures: power of two, at most 1024 for props, one atlas per prop when possible.
+Units: 1 Blender unit = 1 m = 1 GTA unit. Origin at bottom centre, Z = 0 is the ground.
+
+## Scale Reference
+
+`references/scale/player_ped_ref.*` is a 1.818 m player (origin between the feet, faces −Y).
+Use it to check size, never export it. See `references/scale/README.md`.
+
+## Sand3D — Procedural Modeling Reference
+
+Use Sand3D as a primary reference for LLM-driven
+procedural 3D modeling.
+
+Official documentation:
+https://sand3d.sandflow.ai/
+
+LLM guide:
+https://sand3d.sandflow.ai/llms.html
+
+Assembly guidelines:
+https://sand3d.sandflow.ai/start/assembly.html
+
+GitHub:
+https://github.com/Sandflow-ai/sand3d
+
+### Modeling Rules
+
+1. Prefer component-based modeling.
+2. Use one builder function per distinct component.
+3. Define dimensions as named parameters.
+4. Reuse geometry builders for repeated components.
+5. Use assemblies to organize complex objects.
+6. Use appropriate geometry operations instead
+   of manually constructing every vertex.
+7. Keep geometry editable and reproducible.
+8. Inspect the generated mesh before optimization.
+9. Control triangle budgets for game performance.
+10. Export and validate the final asset separately.
+
+### Important
+
+Sand3D is a procedural modeling tool and reference,
+not a replacement for image-to-3D reconstruction,
+Blender optimization, or FiveM/RedM export tools.
+
+Use Sand3D when procedural geometry provides
+better control, editability, or reproducibility.
+
+Do not force Sand3D onto every modeling task.
+Select the appropriate modeling method based
+on the input image and required object.
+
+Use the API and assembly guidelines of the installed Sand3D version (`pip show sand3d`).
+Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollumz.
+
+## Export
+
+- FiveM: Blender + Sollumz, headless. One command per prop gives a `.ydr` (mesh, embedded BC1
+  texture, embedded collision) and a `.ytyp`; `--resource` also writes `fxmanifest.lua`:
+
+  ```bash
+  blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/bear.glb --name bear_plush \
+      --resource out/my_props --collision-material CLOTH --test-command
+  ```
+
+  Must end with `RESULT: OK`. The in-game test (`/spawnprop bear_plush`) is the user's to run.
+  Steps: `workflows/fivem-export.md`. Flags and details: `references/fivem-assets.md`.
+- RedM: Sollumz_RDR is still being evaluated. GTA V files do not work in RedM as is.
+  Say clearly what is unverified. Details: `references/redm-assets.md`.
+
+## References
+
+| File | Read when |
+|------|-----------|
+| `references/modeling-techniques.md` | Choosing or combining techniques |
+| `references/inflate-workflow.md` | Building from a PNG silhouette |
+| `references/sand3d/overview.md` | Building procedurally with Sand3D |
+| `references/blender-python.md` | Writing or running Blender scripts |
+| `references/low-poly-standards.md` | Budgets, LODs, topology |
+| `references/texture-materials.md` | UVs, texture size and format, shaders |
+| `references/quality-control.md` | Before delivering any asset |
+| `references/fivem-assets.md` | Exporting to FiveM |
+| `references/redm-assets.md` | Exporting to RedM |
+| `references/scale/README.md` | Checking real-world size |

@@ -1,0 +1,8 @@
+# OpenAI Codex skill metadata (UI and invocation). The instructions themselves live in ../SKILL.md.
+interface:
+  display_name: "AI 3D Asset Artist"
+  short_description: "PNG to low-poly 3D props (inflate, procedural) for FiveM / RedM"
+  default_prompt: "Turn this image into a low-poly FiveM prop, check its size and poly count, and export it."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,16 @@
+{
+  "name": "player_ped_ref",
+  "units": "metres",
+  "up_axis_blender": "Z",
+  "origin": "bottom centre (between the feet), Z=0 = ground",
+  "size_m": {
+    "width_x": 1.176,
+    "depth_y": 0.308,
+    "height_z": 1.818
+  },
+  "triangles": 12036,
+  "vertices": 6165,
+  "pose": "A/T-pose, no rig",
+  "gta_note": "A GTA V ped's entity position is roughly 1.0 m above the ground (pelvis); this file uses ground-level origin.",
+  "facing": "-Y (Blender front view); glTF: +Z"
+}

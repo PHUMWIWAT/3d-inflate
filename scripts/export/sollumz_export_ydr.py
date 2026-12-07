@@ -1,0 +1,406 @@
+"""Export a model (GLB/OBJ/FBX) as a FiveM prop with Sollumz: .ydr (mesh + embedded BC1 texture +
+embedded collision) and a .ytyp archetype. Optionally writes a ready-to-start FiveM resource.
+
+Run with Blender (Sollumz add-on installed and enabled, with its dependencies):
+    blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/sign.glb --name my_sign --out out/fivem
+    blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/bear.glb --name bear_plush \
+        --resource out/my_props --ytyp my_props
+
+--out DIR       writes DIR/<name>.ydr and DIR/<name>.ytyp
+--resource DIR  writes a whole resource: DIR/fxmanifest.lua + DIR/stream/<name>.ydr/.ytyp
+                (run again with another prop to add it: other stream files are kept and the
+                manifest is regenerated to list every .ytyp in stream/)
+
+The model should already be game-ready: metres, origin at the bottom centre, Z up, within budget
+(run scripts/validation/check_mesh.py first). Every mesh in the file becomes one drawable model.
+Textures: the base colour image of each material is converted to a BC1 DDS with mips and embedded.
+Collision: --collision mesh (default) embeds a copy of the render mesh as a BVH bound; none = no
+collision. The export is read back with Sollumz to confirm it loads.
+
+Exit code: 0 = exported and verified, 1 = exported with problems (see output), 2 = error.
+The Blender user preferences are never saved.
+"""
+
+import argparse
+import math
+import os
+import re
+import shutil
+import sys
+import tempfile
+import time
+
+import bpy
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dds import write_bc1_dds  # noqa: E402
+
+SOLLUMZ = "bl_ext.user_default.sollumz"
+TEMPLATE_MANIFEST = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                                                  "templates", "fivem", "fxmanifest.lua"))
+TEMPLATE_TEST = os.path.join(os.path.dirname(TEMPLATE_MANIFEST), "client_spawn_test.lua")
+
+
+def fail(msg, code=2):
+    print(f"ERROR: {msg}", file=sys.stderr)
+    sys.stdout.flush()
+    sys.exit(code)
+
+
+def parse_args():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    p = argparse.ArgumentParser(prog="blender -b -P sollumz_export_ydr.py --")
+    p.add_argument("--input", required=True, help="model file (.glb/.gltf/.obj/.fbx)")
+    p.add_argument("--name", required=True, help="model name in game (a-z, 0-9, _), e.g. my_sign")
+    dest = p.add_mutually_exclusive_group(required=True)
+    dest.add_argument("--out", help="folder for the .ydr and .ytyp")
+    dest.add_argument("--resource", help="FiveM resource folder to create or extend")
+    p.add_argument("--ytyp", help="ytyp name (default: <name>). A ytyp of the same name is replaced, "
+                   "so give each prop its own")
+    p.add_argument("--collision", choices=["mesh", "none"], default="mesh")
+    p.add_argument("--collision-material", default="DEFAULT",
+                   help="GTA surface, e.g. DEFAULT, WOOD_SOLID_MEDIUM, PLASTIC, METAL_SOLID_MEDIUM, CLOTH")
+    p.add_argument("--lod-dist", type=float, default=100.0, help="metres before the prop stops drawing")
+    p.add_argument("--gen", choices=["gen8", "gen9", "both"], default="gen8",
+                   help="gen8 = GTA V Legacy (FiveM). gen9 = Enhanced")
+    p.add_argument("--xml", action="store_true", help="also write CodeWalker XML (for inspection)")
+    p.add_argument("--test-command", action="store_true",
+                   help="with --resource: add client_spawn_test.lua (/spawnprop <model>, /delprops)")
+    p.add_argument("--texture-size", type=int, default=1024, help="max texture side")
+    p.add_argument("--keep-blend", help="save the prepared scene to this .blend (debugging)")
+    a = p.parse_args(argv)
+    if not re.fullmatch(r"[a-z0-9_]{1,63}", a.name):
+        p.error("--name must be 1-63 characters of a-z, 0-9 and _ (lowercase)")
+    if a.ytyp and not re.fullmatch(r"[a-z0-9_]{1,63}", a.ytyp):
+        p.error("--ytyp must be 1-63 characters of a-z, 0-9 and _ (lowercase)")
+    return a
+
+
+def check_sollumz():
+    import addon_utils
+    loaded, enabled = addon_utils.check(SOLLUMZ)
+    if not enabled:
+        fail("the Sollumz add-on is not enabled in this Blender (expected module bl_ext.user_default.sollumz). "
+             "Install it from https://github.com/Sollumz/Sollumz/releases and enable it.")
+    deps = sys.modules.get(SOLLUMZ + ".dependencies")
+    if deps is None or not getattr(deps, "IS_SZIO_NATIVE_AVAILABLE", False):
+        fail("Sollumz cannot write binary files: install its dependencies (szio, PyMateria) from the add-on "
+             "preferences (Edit > Preferences > Add-ons > Sollumz > Install Dependencies).")
+
+
+def clear_scene():
+    for ob in list(bpy.data.objects):
+        bpy.data.objects.remove(ob, do_unlink=True)
+    for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
+        for block in list(coll):
+            if block.users == 0:
+                coll.remove(block)
+
+
+def import_model(path):
+    ext = os.path.splitext(path)[1].lower()
+    before = set(bpy.data.objects)
+    if ext in (".glb", ".gltf"):
+        bpy.ops.import_scene.gltf(filepath=path)
+    elif ext == ".obj":
+        bpy.ops.wm.obj_import(filepath=path)
+    elif ext == ".fbx":
+        bpy.ops.import_scene.fbx(filepath=path)
+    else:
+        fail(f"unsupported input type {ext} (use .glb, .gltf, .obj or .fbx)")
+    meshes = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+    if not meshes:
+        fail(f"no meshes found in {path}")
+    return meshes
+
+
+def join_and_apply(meshes, name):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    # unparent (glTF can add empties) and bake every transform into the mesh
+    mw = ob.matrix_world.copy()
+    ob.parent = None
+    ob.matrix_world = mw
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for o in list(bpy.data.objects):
+        if o is not ob:
+            bpy.data.objects.remove(o, do_unlink=True)
+    ob.name = name
+    ob.data.name = name
+    return ob
+
+
+def base_color_image(mat):
+    if not mat or mat.node_tree is None:
+        return None
+    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        return None
+    link = next(iter(bsdf.inputs["Base Color"].links), None)
+    node = link.from_node if link else None
+    while node is not None and node.type != "TEX_IMAGE":  # skip mix/colour nodes in between
+        inp = next((i for i in node.inputs if i.is_linked), None)
+        node = inp.links[0].from_node if inp else None
+    return node.image if node is not None else None
+
+
+def image_to_rgb(img, max_side):
+    w, h = img.size
+    if w == 0 or h == 0:
+        return None
+    px = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(px)
+    rgb = (np.clip(px.reshape(h, w, 4)[::-1, :, :3], 0, 1) * 255 + 0.5).astype(np.uint8)  # top row first
+    while max(rgb.shape[:2]) > max_side:
+        rgb = rgb[::2, ::2]
+    return rgb
+
+
+def prepare_materials(ob, name, work, max_side):
+    """Convert every material to a Sollumz shader whose diffuse texture is an embedded BC1 DDS."""
+    MaterialConverter = sys.modules[SOLLUMZ + ".ydr.operators.materials"].MaterialConverter
+    notes = []
+    if not ob.data.materials:
+        mat = bpy.data.materials.new(f"{name}_mat")
+        if mat.node_tree is None:  # Blender < 5 creates materials without nodes
+            mat.use_nodes = True
+        ob.data.materials.append(mat)
+        notes.append("model had no material: added a plain one")
+    for i, mat in enumerate(list(ob.data.materials)):
+        img = base_color_image(mat)
+        dds_img = None
+        if img is not None:
+            rgb = image_to_rgb(img, max_side)
+            if rgb is not None:
+                tex_name = f"{name}_d" if i == 0 else f"{name}_d{i}"
+                path = os.path.join(work, tex_name + ".dds")
+                w, h, mips = write_bc1_dds(path, rgb)
+                dds_img = bpy.data.images.load(path)
+                dds_img.name = tex_name
+                notes.append(f"texture {tex_name}: {w}x{h} BC1, {mips} mips")
+        if dds_img is None:
+            notes.append(f"material {mat.name}: no base colour image, exported untextured")
+        new_mat = MaterialConverter(ob, mat).convert("default.sps")
+        for node in new_mat.node_tree.nodes:
+            if node.type == "TEX_IMAGE" and node.name == "DiffuseSampler":
+                if dds_img is not None:
+                    node.image = dds_img
+                    node.texture_properties.embedded = True
+    return notes
+
+
+def fix_mesh_attributes(ob):
+    """Sollumz shaders read UVs from 'UVMap 0' and vertex colours from 'Color 1'; rename/add them."""
+    mh = sys.modules[SOLLUMZ + ".tools.meshhelper"]
+    mh.mesh_rename_uv_maps_by_order(ob.data)
+    mh.mesh_add_missing_uv_maps(ob.data)
+    mh.mesh_add_missing_color_attrs(ob.data)
+
+
+def set_collision_material(drawable, material_name):
+    cm = sys.modules[SOLLUMZ + ".ybn.collision_materials"]
+    names = [m.name for m in cm.collisionmats]
+    if material_name not in names:
+        fail(f"unknown collision material {material_name}; e.g. DEFAULT, WOOD_SOLID_MEDIUM, PLASTIC, "
+             f"METAL_SOLID_MEDIUM, CONCRETE, CLOTH, RUBBER (full list in Sollumz ybn/collision_materials.py)")
+    mat = cm.create_collision_material_from_index(names.index(material_name))
+    count = 0
+    for o in drawable.children_recursive:
+        if o.type == "MESH" and "bound" in str(o.sollum_type):
+            o.data.materials.clear()
+            o.data.materials.append(mat)
+            count += 1
+    return count
+
+
+def make_drawable(ob, collision):
+    scn = bpy.context.scene
+    scn.auto_create_embedded_col = collision == "mesh"
+    scn.create_seperate_drawables = False
+    scn.center_drawable_to_selection = False
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    r = bpy.ops.sollumz.converttodrawable()
+    if "FINISHED" not in r:
+        fail("Sollumz could not convert the mesh to a drawable")
+    drawable = ob.parent
+    if drawable is None:
+        fail("Sollumz conversion did not create a drawable")
+    return drawable
+
+
+def make_ytyp(drawable, ytyp_name, lod_dist):
+    scn = bpy.context.scene
+    bpy.ops.sollumz.createytyp()
+    ytyp = scn.ytyps[scn.ytyp_index]
+    ytyp.name = ytyp_name
+    bpy.ops.object.select_all(action="DESELECT")
+    drawable.select_set(True)
+    bpy.context.view_layer.objects.active = drawable
+    bpy.ops.sollumz.createarchetypefromselected()
+    if not ytyp.archetypes:
+        fail("Sollumz did not create an archetype")
+    arch = ytyp.archetypes[-1]
+    arch.lod_dist = lod_dist
+    arch.hd_texture_dist = min(lod_dist, 100.0)
+    return arch
+
+
+def export(out_dir, gen, xml):
+    bpy.ops.object.select_all(action="SELECT")
+    formats = {"NATIVE", "CWXML"} if xml else {"NATIVE"}
+    versions = {"gen8": {"GEN8"}, "gen9": {"GEN9"}, "both": {"GEN8", "GEN9"}}[gen]
+    r = bpy.ops.sollumz.export_assets(
+        directory=out_dir, direct_export=True, use_custom_settings=True,
+        target_formats=formats, target_versions=versions, limit_to_selected=False,
+        export_ytyps=True, export_ytyps_include="ALL",
+    )
+    return "FINISHED" in r
+
+
+def read_back(ydr_path):
+    """Import the written .ydr with Sollumz and report what came back."""
+    clear_scene()
+    before = set(bpy.data.objects)
+    r = bpy.ops.sollumz.import_assets(directory=os.path.dirname(ydr_path),
+                                      files=[{"name": os.path.basename(ydr_path)}])
+    new = [o for o in bpy.data.objects if o not in before]
+    tris = 0
+    bounds = 0
+    textured = False
+    for o in new:
+        if o.type == "MESH":
+            if o.sollum_type == "sollumz_drawable_model":
+                o.data.calc_loop_triangles()
+                tris += len(o.data.loop_triangles)
+                for m in o.data.materials:
+                    if m and any(n.type == "TEX_IMAGE" and n.image for n in m.node_tree.nodes):
+                        textured = True
+            elif "bound" in str(o.sollum_type):
+                bounds += 1
+        elif "bound" in str(o.sollum_type):
+            bounds += 1
+    return "FINISHED" in r, tris, bounds, textured
+
+
+def write_manifest(resource, test_command):
+    stream = os.path.join(resource, "stream")
+    ytyps = sorted(f for f in os.listdir(stream) if f.endswith(".ytyp"))
+    with open(TEMPLATE_MANIFEST, encoding="utf-8") as f:
+        text = f.read()
+    entries = "\n".join(f"data_file 'DLC_ITYP_REQUEST' 'stream/{y}'" for y in ytyps)
+    files = ",\n".join(f"    'stream/{y}'" for y in ytyps)
+    test_file = os.path.join(resource, "client_spawn_test.lua")
+    if test_command:
+        shutil.copy2(TEMPLATE_TEST, test_file)
+    client = "\nclient_script 'client_spawn_test.lua'\n" if os.path.isfile(test_file) else ""
+    text = text.replace("{{FILES}}", files).replace("{{DATA_FILES}}", entries).replace("{{CLIENT}}", client)
+    with open(os.path.join(resource, "fxmanifest.lua"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    return ytyps
+
+
+def main():
+    a = parse_args()
+    t0 = time.time()
+    check_sollumz()
+    if not os.path.isfile(a.input):
+        fail(f"input not found: {a.input}")
+    out_dir = os.path.join(os.path.abspath(a.resource), "stream") if a.resource else os.path.abspath(a.out)
+    ytyp_name = a.ytyp or a.name  # one ytyp per prop, so adding props never overwrites another's archetype
+    os.makedirs(out_dir, exist_ok=True)
+    max_side = 1 << int(math.log2(max(4, a.texture_size)))
+
+    clear_scene()
+    meshes = import_model(os.path.abspath(a.input))
+    ob = join_and_apply(meshes, a.name)
+    tris_in = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    dims = tuple(ob.dimensions)
+    lowest = min((ob.matrix_world @ v.co).z for v in ob.data.vertices)
+
+    work = tempfile.mkdtemp(prefix="sz_export_")
+    problems = []
+    try:
+        notes = prepare_materials(ob, a.name, work, max_side)
+        fix_mesh_attributes(ob)
+        drawable = make_drawable(ob, a.collision)
+        drawable.name = a.name
+        if a.collision == "mesh":
+            n = set_collision_material(drawable, a.collision_material)
+            notes.append(f"collision: {n} mesh bound(s), material {a.collision_material}")
+        make_ytyp(drawable, ytyp_name, a.lod_dist)
+        if a.keep_blend:
+            bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.keep_blend), copy=True)
+
+        # export into a temp folder, then copy: keeps other props already in the destination
+        stage = os.path.join(work, "export")
+        os.makedirs(stage)
+        if not export(stage, a.gen, a.xml):
+            fail("Sollumz export failed (see the log above)")
+        written = []
+        for root, _, files in os.walk(stage):
+            for f in files:
+                rel = os.path.relpath(os.path.join(root, f), stage)
+                dst = os.path.join(out_dir, rel)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copy2(os.path.join(root, f), dst)
+                written.append(dst)
+        gen_dir = "gen8" if a.gen == "both" else ""
+        ydr = os.path.join(out_dir, gen_dir, f"{a.name}.ydr")
+        ytyp = os.path.join(out_dir, gen_dir, f"{ytyp_name}.ytyp")
+        for path in (ydr, ytyp):
+            if not os.path.isfile(path):
+                problems.append(f"missing output {path}")
+        ok, tris_back, bounds, textured = (False, 0, 0, False)
+        if os.path.isfile(ydr):
+            ok, tris_back, bounds, textured = read_back(ydr)
+            if not ok:
+                problems.append("Sollumz could not read the .ydr back")
+            if tris_back != tris_in:
+                problems.append(f"read-back triangle count {tris_back} differs from input {tris_in}")
+            if a.collision == "mesh" and bounds == 0:
+                problems.append("no collision found in the read-back .ydr")
+            if any(n.startswith("texture ") for n in notes) and not textured:
+                problems.append("texture missing in the read-back .ydr")
+        manifest = write_manifest(os.path.abspath(a.resource), a.test_command) if a.resource else None
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+    print("SOLLUMZ EXPORT")
+    print(f"input: {a.input}")
+    print(f"model: {a.name}  ytyp: {ytyp_name}  target: {a.gen}  collision: {a.collision}  lodDist: {a.lod_dist:g}")
+    print(f"tris: {tris_in}  dimensions (m): {dims[0]:.3f} x {dims[1]:.3f} x {dims[2]:.3f}  (X x Y x Z)")
+    if abs(lowest) > 0.01:
+        print(f"note: lowest point is at Z = {lowest:.3f}, not 0 (origin not at the bottom centre)")
+    for n in notes:
+        print(n)
+    for w in sorted(written):
+        print(f"wrote: {w}  ({os.path.getsize(w):,} bytes)")
+    if manifest is not None:
+        print(f"wrote: {os.path.join(os.path.abspath(a.resource), 'fxmanifest.lua')}  (ytyps: {', '.join(manifest)})")
+    print(f"read-back: {'ok' if ok else 'FAILED'}, {tris_back} tris, {bounds} bound object(s), "
+          f"texture {'embedded' if textured else 'none'}")
+    for pr in problems:
+        print(f"problem: {pr}")
+    print(f"time: {time.time() - t0:.1f} s")
+    print("RESULT: " + ("OK" if not problems else "PROBLEMS"))
+    sys.stdout.flush()
+    sys.exit(0 if not problems else 1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as e:  # pragma: no cover
+        import traceback
+        traceback.print_exc()
+        fail(f"{type(e).__name__}: {e}")
