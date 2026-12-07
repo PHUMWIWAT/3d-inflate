@@ -156,8 +156,9 @@ python scripts/validation/check_mesh.py out/model_pbr.glb --allow-uv-tiling
 - `PATTERN=FOLDER` matches object names (then material names); `OBJECT:MATERIAL=FOLDER` changes
   only that material's faces. Unmatched parts keep their palette or inflate texture.
 - `--uv box` (default) re-UVs the changed faces in world metres, tiling every `--tile-m`.
-- Preview with `--engine eevee` to see the textures. The FiveM export keeps colour + baked AO
-  only (no normal maps in the `.ydr` yet); say so in the report.
+- Preview with `--engine eevee` to see the textures. The FiveM export turns them into
+  `normal_spec.sps`: colour + baked AO, the normal map (flipped to DirectX) and a spec map from
+  roughness/metalness, all embedded. Not spawn-tested in game yet; say so in the report.
 - Details, tile sizes, when not to use PBR: `references/pbr-ambientcg.md`.
 Units: 1 Blender unit = 1 m = 1 GTA unit. Origin at bottom centre, Z = 0 is the ground.
 

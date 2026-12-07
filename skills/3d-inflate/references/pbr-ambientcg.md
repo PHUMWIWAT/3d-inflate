@@ -86,14 +86,27 @@ Metalness into one metallic-roughness image itself.
 
 ## FiveM export
 
-`sollumz_export_ydr.py` keeps the **base colour image** of each material (with the AO already
-baked in) and writes it as an embedded BC1 DDS on `default.sps`. Normal, roughness and
-metalness maps are **not** exported to the `.ydr` yet: GTA uses its own shaders (`normal.sps`,
-`normal_spec.sps`) with different map packing, which this exporter does not write. So in game
-the PBR parts show the colour and AO detail, not the normal-map relief. Say this in the report.
+`sollumz_export_ydr.py` turns each PBR material into a GTA shader, all maps embedded as BC1 DDS
+with mips (no `.ytd`):
 
-Each PBR material is one more texture and one more draw call: keep it to a few materials per
-prop, 1K maps.
+| glTF material | GTA V | Notes |
+|---------------|-------|-------|
+| Base colour (AO baked in) | `DiffuseSampler` `<name>_d` | as before |
+| Normal map | `BumpSampler` `<name>_n` | green flipped: glTF is OpenGL (+Y), GTA reads DirectX (-Y). `--bumpiness` sets strength |
+| Roughness + metalness | `SpecSampler` `<name>_s` | grey: intensity = (1 - roughness)^1.5 x (0.35 + 0.65 x metalness), read from red (`specMapIntMask` 1,0,0) |
+| Mean roughness | `specularFalloffMult` | (1 - mean roughness) x 512, clamped 8-512 (glossiness; GTA default 100) |
+
+Shader: `normal_spec.sps` (both), `normal.sps` (normal only), `spec.sps` (spec only). Emissive
+materials keep their emissive shader. Turn either part off with `--normal-maps off` / `--spec off`.
+The read-back checks each shader and that `BumpSampler` / `SpecSampler` hold a texture.
+
+GTA has no PBR: the spec map and falloff are an approximation of roughness/metalness, and one
+falloff value covers the whole material. Metal will not look exactly as in Blender's Eevee
+preview. BC1 normal maps are lower quality than BC5, which is fine for props seen at play
+distance. Not yet spawn-tested in game: say so in the report.
+
+Each PBR material adds up to three 1K textures (~0.7 MB each in BC1) and one draw call: keep it
+to a few materials per prop, 1K maps.
 
 ## Licence and credit
 

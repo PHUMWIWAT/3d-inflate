@@ -18,6 +18,11 @@ Collision: --collision mesh (default) embeds a copy of the render mesh as a BVH 
 collision. The export is read back with Sollumz to confirm it loads.
 Glow: --emissive none|all|auto|<material names> converts the chosen materials to an opaque emissive
 shader (--emissive-shader, --emissive-strength = emissiveMultiplier 0-16). See docs/11, Part A.
+PBR: --normal-maps auto (default) embeds a material's normal map (glTF/OpenGL, green flipped to the
+DirectX convention GTA uses) as BumpSampler; --spec auto (default) builds a grey spec map from its
+roughness/metalness images as SpecSampler and sets specularFalloffMult from the mean roughness.
+Shader per material: normal_spec.sps, normal.sps, spec.sps or default.sps. See
+references/pbr-ambientcg.md. Materials without those maps export exactly as before.
 
 Exit code: 0 = exported and verified, 1 = exported with problems (see output), 2 = error.
 The Blender user preferences are never saved.
@@ -80,6 +85,11 @@ def parse_args():
                         "by name, untested in game)")
     p.add_argument("--emissive-strength", type=float,
                    help="emissiveMultiplier 0-16 (default: the shader's own default)")
+    p.add_argument("--normal-maps", choices=["auto", "off"], default="auto",
+                   help="auto: materials with a normal map get normal.sps / normal_spec.sps")
+    p.add_argument("--spec", choices=["auto", "off"], default="auto",
+                   help="auto: materials with a roughness image get a spec map (spec / normal_spec.sps)")
+    p.add_argument("--bumpiness", type=float, help="normal map strength in game (shader default 1)")
     p.add_argument("--texture-size", type=int, default=1024, help="max texture side")
     p.add_argument("--keep-blend", help="save the prepared scene to this .blend (debugging)")
     a = p.parse_args(argv)
@@ -165,6 +175,86 @@ def base_color_image(mat):
     return node.image if node is not None else None
 
 
+def linked_image(socket):
+    """Follow a shader input upstream to its image. Returns (image, channel) where channel is 0-2 when
+    the value comes through a Separate Color node (glTF packs roughness in G, metalness in B), else None."""
+    if socket is None or not socket.is_linked:
+        return None, None
+    link = socket.links[0]
+    channel = None
+    node = link.from_node
+    if node.type in ("SEPARATE_COLOR", "SEPRGB"):
+        channel = list(node.outputs).index(link.from_socket)
+    while node is not None and node.type != "TEX_IMAGE":
+        inp = next((i for i in node.inputs if i.is_linked), None)
+        node = inp.links[0].from_node if inp else None
+    return (node.image if node is not None else None), channel
+
+
+def normal_image(mat):
+    bsdf = _bsdf(mat)
+    if bsdf is None or not bsdf.inputs["Normal"].is_linked:
+        return None
+    nm = bsdf.inputs["Normal"].links[0].from_node
+    if nm.type != "NORMAL_MAP":
+        return None
+    return linked_image(nm.inputs["Color"])[0]
+
+
+def gta_normal(img, max_side):
+    """glTF normal maps are OpenGL (+Y); GTA V reads DirectX (-Y, Sollumz flips green for its preview)."""
+    rgb = image_to_rgb(img, max_side)
+    if rgb is not None:
+        rgb[:, :, 1] = 255 - rgb[:, :, 1]
+    return rgb
+
+
+def channel_of(img, channel, max_side):
+    rgb = image_to_rgb(img, max_side)
+    if rgb is None:
+        return None
+    return (rgb[:, :, channel] if channel is not None else rgb[:, :, 0]).astype(np.float32) / 255.0
+
+
+def spec_from_pbr(mat, max_side):
+    """Grey spec map (red = intensity, specMapIntMask 1,0,0) and specularFalloffMult from roughness/metalness.
+    Returns (rgb, falloff) or None when the material has no roughness image."""
+    bsdf = _bsdf(mat)
+    if bsdf is None:
+        return None
+    r_img, r_ch = linked_image(bsdf.inputs["Roughness"])
+    if r_img is None:
+        return None
+    rough = channel_of(r_img, r_ch, max_side)
+    if rough is None:
+        return None
+    m_img, m_ch = linked_image(bsdf.inputs["Metallic"])
+    metal = channel_of(m_img, m_ch, max_side) if m_img is not None else None
+    if metal is None or metal.shape != rough.shape:
+        metal = np.full_like(rough, float(bsdf.inputs["Metallic"].default_value))
+    spec = np.clip((1.0 - rough) ** 1.5 * (0.35 + 0.65 * metal), 0.0, 1.0)
+    grey = (spec * 255 + 0.5).astype(np.uint8)
+    falloff = float(np.clip((1.0 - rough.mean()) * 512.0, 8.0, 512.0))  # inverse of Sollumz preview mapping
+    return np.repeat(grey[:, :, None], 3, axis=2), falloff
+
+
+def set_param(mat, name, value):
+    node = mat.node_tree.nodes.get(name)
+    if node is None:
+        return False
+    node.set_float(value)
+    return True
+
+
+def embed(mat, sampler, img):
+    node = mat.node_tree.nodes.get(sampler)
+    if node is None or node.type != "TEX_IMAGE":
+        return False
+    node.image = img
+    node.texture_properties.embedded = True
+    return True
+
+
 def image_to_rgb(img, max_side):
     w, h = img.size
     if w == 0 or h == 0:
@@ -231,7 +321,8 @@ def set_emissive_multiplier(mat, value):
 
 
 def prepare_materials(ob, name, work, max_side, emissive="none", emissive_shader="emissive",
-                      emissive_strength=None):
+                      emissive_strength=None, normal_maps="auto", spec="auto", bumpiness=None,
+                      expected=None):
     """Convert every material to a Sollumz shader whose diffuse texture is an embedded BC1 DDS.
     Materials picked by --emissive get an emissive shader instead of default.sps. Their glow colour is
     the diffuse texture (Sollumz has no separate emissive map), so an untextured emissive material gets
@@ -272,8 +363,53 @@ def prepare_materials(ob, name, work, max_side, emissive="none", emissive_shader
         if dds_img is None:
             notes.append(f"material {mat.name}: no base colour image, exported untextured")
         src_name = mat.name
-        shader = EMISSIVE_SHADERS[emissive_shader] if i in glow else "default.sps"
+        sfx = "" if i == 0 else str(i)
+        nrm_img = spec_img = None
+        falloff = None
+        if i not in glow and normal_maps == "auto":
+            src = normal_image(mat)
+            rgb = gta_normal(src, max_side) if src is not None else None
+            if rgb is not None:
+                p = os.path.join(work, f"{name}_n{sfx}.dds")
+                w, h, mips = write_bc1_dds(p, rgb)
+                nrm_img = bpy.data.images.load(p)
+                nrm_img.name = f"{name}_n{sfx}"
+                nrm_img.colorspace_settings.name = "Non-Color"
+                notes.append(f"texture {name}_n{sfx}: {w}x{h} BC1 normal (green flipped to DirectX), {mips} mips")
+        if i not in glow and spec == "auto":
+            got = spec_from_pbr(mat, max_side)
+            if got is not None:
+                rgb, falloff = got
+                p = os.path.join(work, f"{name}_s{sfx}.dds")
+                w, h, mips = write_bc1_dds(p, rgb)
+                spec_img = bpy.data.images.load(p)
+                spec_img.name = f"{name}_s{sfx}"
+                spec_img.colorspace_settings.name = "Non-Color"
+                notes.append(f"texture {name}_s{sfx}: {w}x{h} BC1 spec from roughness/metalness, {mips} mips")
+        if i in glow:
+            shader = EMISSIVE_SHADERS[emissive_shader]
+        elif nrm_img is not None and spec_img is not None:
+            shader = "normal_spec.sps"
+        elif nrm_img is not None:
+            shader = "normal.sps"
+        elif spec_img is not None:
+            shader = "spec.sps"
+        else:
+            shader = "default.sps"
+        if expected is not None and shader not in expected:
+            expected.append(shader)
         new_mat = MaterialConverter(ob, mat).convert(shader)
+        if nrm_img is not None:
+            embed(new_mat, "BumpSampler", nrm_img)
+            if bumpiness is not None:
+                set_param(new_mat, "bumpiness", bumpiness)
+        if spec_img is not None:
+            embed(new_mat, "SpecSampler", spec_img)
+            set_param(new_mat, "specularFalloffMult", falloff)
+        if shader != "default.sps" and i not in glow:
+            notes.append(f"pbr: {src_name} -> {shader}"
+                         + (f", specularFalloffMult {falloff:.0f}" if falloff is not None else "")
+                         + (f", bumpiness {bumpiness:g}" if bumpiness is not None and nrm_img is not None else ""))
         for node in new_mat.node_tree.nodes:
             if node.type == "TEX_IMAGE" and node.name == "DiffuseSampler":
                 if dds_img is not None:
@@ -370,6 +506,7 @@ def read_back(ydr_path):
     bounds = 0
     textured = False
     shaders = []
+    samplers = set()
     for o in new:
         if o.type == "MESH":
             if o.sollum_type == "sollumz_drawable_model":
@@ -378,13 +515,15 @@ def read_back(ydr_path):
                 for m in o.data.materials:
                     if m and any(n.type == "TEX_IMAGE" and n.image for n in m.node_tree.nodes):
                         textured = True
+                    if m:
+                        samplers |= {n.name for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image}
                     if m and m.shader_properties.filename not in shaders:
                         shaders.append(m.shader_properties.filename)
             elif "bound" in str(o.sollum_type):
                 bounds += 1
         elif "bound" in str(o.sollum_type):
             bounds += 1
-    return "FINISHED" in r, tris, bounds, textured, shaders
+    return "FINISHED" in r, tris, bounds, textured, shaders, samplers
 
 
 def write_manifest(resource, test_command):
@@ -425,8 +564,9 @@ def main():
     work = tempfile.mkdtemp(prefix="sz_export_")
     problems = []
     try:
+        expected = []
         notes = prepare_materials(ob, a.name, work, max_side, a.emissive, a.emissive_shader,
-                                  a.emissive_strength)
+                                  a.emissive_strength, a.normal_maps, a.spec, a.bumpiness, expected)
         fix_mesh_attributes(ob)
         drawable = make_drawable(ob, a.collision)
         drawable.name = a.name
@@ -456,12 +596,18 @@ def main():
         for path in (ydr, ytyp):
             if not os.path.isfile(path):
                 problems.append(f"missing output {path}")
-        ok, tris_back, bounds, textured, shaders = (False, 0, 0, False, [])
+        ok, tris_back, bounds, textured, shaders, samplers = (False, 0, 0, False, [], set())
         if os.path.isfile(ydr):
-            ok, tris_back, bounds, textured, shaders = read_back(ydr)
+            ok, tris_back, bounds, textured, shaders, samplers = read_back(ydr)
+            for tag, sampler in (("_n", "BumpSampler"), ("_s", "SpecSampler")):
+                if any(n.startswith(f"texture {a.name}{tag}") for n in notes) and sampler not in samplers:
+                    problems.append(f"{sampler} has no texture in the read-back .ydr")
             want = EMISSIVE_SHADERS[a.emissive_shader]
             if any(n.startswith("emissive: ") for n in notes) and want not in shaders:
                 problems.append(f"{want} missing in the read-back .ydr (shaders: {', '.join(shaders)})")
+            for sh in expected:
+                if sh not in shaders:
+                    problems.append(f"{sh} missing in the read-back .ydr (shaders: {', '.join(shaders)})")
             if not ok:
                 problems.append("Sollumz could not read the .ydr back")
             if tris_back != tris_in:
@@ -487,7 +633,8 @@ def main():
     if manifest is not None:
         print(f"wrote: {os.path.join(os.path.abspath(a.resource), 'fxmanifest.lua')}  (ytyps: {', '.join(manifest)})")
     print(f"read-back: {'ok' if ok else 'FAILED'}, {tris_back} tris, {bounds} bound object(s), "
-          f"texture {'embedded' if textured else 'none'}, shaders: {', '.join(shaders) or 'none'}")
+          f"texture {'embedded' if textured else 'none'}, shaders: {', '.join(shaders) or 'none'}"
+          + (f", maps: {', '.join(sorted(samplers))}" if samplers else ""))
     for pr in problems:
         print(f"problem: {pr}")
     print(f"time: {time.time() - t0:.1f} s")

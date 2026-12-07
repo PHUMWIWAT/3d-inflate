@@ -48,13 +48,19 @@ What it does:
    The glow colour is the diffuse texture (Sollumz has no separate emissive map), so an untextured
    emissive material gets a 4x4 texture in its emission colour (or base colour). The surface glows
    but lights nothing around it: add a Sollumz Light for that (`docs/11`, A1 and A7).
+   PBR materials (`apply_pbr.py`, `references/pbr-ambientcg.md`): a normal map becomes
+   `BumpSampler` (green flipped from glTF/OpenGL to the DirectX convention GTA reads), and a
+   roughness/metalness image becomes a grey spec map on `SpecSampler`, with
+   `specularFalloffMult` from the mean roughness. Shader: `normal_spec.sps`, `normal.sps` or
+   `spec.sps`. Materials without those maps stay on `default.sps`.
 3. Adds the attributes Sollumz expects (`UVMap 0`, `Color 1`).
 4. Converts to a drawable. Collision: `--collision mesh` embeds a BVH bound built from the mesh
    (no separate `.ybn`), with the `--collision-material` surface; `none` skips it.
 5. Builds a ytyp with one archetype (lodDist, HD texture distance, bounding box/sphere,
    `physicsDictionary` set by Sollumz).
 6. Exports the binary files, then re-imports the ydr and compares triangles, bounds, texture and
-   (with `--emissive`) that the emissive shader is present.
+   (with `--emissive`) that the emissive shader is present, plus every PBR shader and its
+   `BumpSampler` / `SpecSampler` texture.
 
 | Flag | Default | Meaning |
 |------|---------|---------|
@@ -68,6 +74,9 @@ What it does:
 | `--emissive` | `none` | Glowing materials: `none`, `all`, `auto` (materials with emission in the source, e.g. glTF `emissiveFactor`) or a comma list of material names (`Sign,Bulb`) |
 | `--emissive-shader` | `emissive` | `emissive` (default multiplier 1), `emissivestrong` (16), `emissivenight` (night glow by name, untested in game). Opaque only: the texture is BC1 |
 | `--emissive-strength` | shader default | `emissiveMultiplier`, 0–16 |
+| `--normal-maps` | `auto` | `auto`: embed a material's normal map (`normal.sps` / `normal_spec.sps`); `off`: ignore it |
+| `--spec` | `auto` | `auto`: spec map from roughness/metalness images (`spec.sps` / `normal_spec.sps`); `off`: ignore |
+| `--bumpiness` | shader default (1) | Normal map strength in game |
 | `--lod-dist` | `100` | Metres before the prop stops drawing |
 | `--gen` | `gen8` | `gen8` = Legacy (normal FiveM), `gen9` = Enhanced, `both` |
 | `--texture-size` | `1024` | Max texture side (rounded to a power of two) |

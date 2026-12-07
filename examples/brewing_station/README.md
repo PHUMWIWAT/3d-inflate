@@ -44,9 +44,10 @@ blender -b -P scripts/blender/apply_pbr.py -- --input ../../examples/brewing_sta
 python scripts/validation/check_mesh.py out/brewing_station_pbr.glb --allow-uv-tiling
 ```
 
-`check_mesh.py` PASS (UV tiling WARN). The Sollumz export gives `RESULT: OK` with three
-textures (palette 64x64, planks and metal 1024x1024 BC1 with AO baked in); normal and roughness
-maps are not in the `.ydr`. Materials: Planks 037 A and Metal 064 from ambientCG.com, CC0 1.0.
+`check_mesh.py` PASS (UV tiling WARN). The Sollumz export gives `RESULT: OK`: the palette stays
+on `default.sps` (64x64), planks and metal go on `normal_spec.sps` with diffuse (AO baked in),
+normal and spec maps, each 1024x1024 BC1; the read-back shows `BumpSampler`, `DiffuseSampler`
+and `SpecSampler`. Materials: Planks 037 A and Metal 064 from ambientCG.com, CC0 1.0.
 
 ## Parts and pivots
 
