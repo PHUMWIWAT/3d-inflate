@@ -30,7 +30,8 @@ a Sollumz export to `.ydr` / `.ytyp`.
   exporter writes clip dictionaries alone for a GTA V ped skeleton imported with Sollumz. Example:
   [`examples/animated_chest`](examples/animated_chest/README.md). Soft motion too: `--soft` parts bend
   instead of turning stiffly, and `scale` keys give squash and stretch; with glowing spots exported as
-  emissive: [`examples/glow_mushroom_log`](examples/glow_mushroom_log/README.md).
+  emissive: [`examples/glow_mushroom_log`](examples/glow_mushroom_log/README.md). A looping spin clip
+  with a real purple light bound to a moving bone: [`examples/crystal_altar`](examples/crystal_altar/README.md).
 
 ## Supported agents
 
