@@ -219,6 +219,16 @@ Operators: `sollumz.createshadermaterial(shader_index=…)` (`materials.py:348-3
 - **Corona / bloom:** the corona is a light feature (`corona_size`, `corona_intensity`, `corona_only` flag). The
   emissive shaders have no bloom parameter. Whether high `emissiveMultiplier` values cause bloom in-game is
   **UNVERIFIED**.
+- **Lights in a skinned drawable:** a light's position is stored in the space of its bone (`BoneId`, 0 = root bone).
+  The importer rebuilds it that way: a `COPY_TRANSFORMS` constraint to the bone with the tag `BoneId`, and the
+  position as the local offset (`<SZ>\ydr\lights.py:34-55, 81-88`). The exporter only uses bone space when the
+  light has such a constraint (`get_child_of_bone`, `<SZ>\tools\blenderhelper.py:340-371`). Without one it writes
+  drawable space, which is wrong when the root bone is rotated (a rig whose root bone points up comes back with
+  Y and Z swapped). So bind every light in a skinned drawable to a bone with `add_child_of_bone_constraint`.
+- **Automated:** `--light point|spot` on both exporters (`skills/3d-inflate/scripts/export/sollumz_lights.py`) does
+  this: auto position and colour from the glowing faces, corona, flicker, hours, shadows, volume, bone binding, and
+  a read-back check. In-game brightness of the defaults (intensity 2, range 6 m, falloff exponent 32) is
+  **UNVERIFIED**; tune it in game.
 
 ### A8. Textures (ytd / embedded)
 

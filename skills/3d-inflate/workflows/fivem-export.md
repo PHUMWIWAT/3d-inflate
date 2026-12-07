@@ -49,6 +49,16 @@ blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/sign.glb  --na
     --resource out/my_props --emissive Neon --emissive-shader emissivestrong --emissive-strength 6
 ```
 
+Emissive does not light anything around it. For light that spreads onto the ground and walls,
+add a real Sollumz light: `--light point` (or `spot`) is placed at the glowing faces in their
+colour, with a soft corona halo. On the animated export it follows the bone that moves the glow.
+
+```bash
+blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/lamp.glb --name street_lamp \
+    --resource out/my_props --emissive Bulb --emissive-shader emissivestrong \
+    --light spot --light-intensity 8 --light-range 12 --corona 1.5 --light-hours night
+```
+
 Read the summary. It must end with `RESULT: OK` (exit 0). `PROBLEMS` (exit 1) lists what to fix;
 exit 2 is an error before anything was written.
 

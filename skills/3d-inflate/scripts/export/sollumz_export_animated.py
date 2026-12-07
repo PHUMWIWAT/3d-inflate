@@ -18,6 +18,8 @@ Run with Blender (Sollumz add-on enabled, with its dependencies):
 --out DIR / --resource DIR   as in sollumz_export_ydr.py; --resource also writes fxmanifest.lua
 --collision mesh|none        a static mesh bound of the rest pose (default mesh)
 --emissive / --emissive-shader / --emissive-strength   glowing materials, as in sollumz_export_ydr.py
+--light point|spot (+ --light-*, --corona)   a real light that lights the surroundings, as in
+               sollumz_export_ydr.py; --light-bone auto makes it follow the bone that moves the glow
 
 Sollumz 2.9 writes clip dictionaries only as CodeWalker XML (<dict>.ycd.xml). FiveM streams
 binary .ycd: convert it with CodeWalker (RPF Explorer > Import XML, or
@@ -43,6 +45,7 @@ from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sollumz_export_ydr as base  # noqa: E402  (shared material / ytyp / manifest helpers)
+import sollumz_lights as lights  # noqa: E402
 
 SOLLUMZ = base.SOLLUMZ
 TEMPLATE_ANIM_TEST = os.path.join(os.path.dirname(base.TEMPLATE_MANIFEST), "client_anim_test.lua")
@@ -84,7 +87,9 @@ def parse_args():
                         "or comma-separated material names (as sollumz_export_ydr.py)")
     p.add_argument("--emissive-shader", choices=sorted(base.EMISSIVE_SHADERS), default="emissive")
     p.add_argument("--emissive-strength", type=float, help="emissiveMultiplier 0-16")
+    lights.add_args(p, animated=True)
     a = p.parse_args(argv)
+    lights.validate(p, a)
     if not a.ycd_only and not a.name:
         p.error("--name is required (or use --ycd-only)")
     a.dict = (a.dict or a.name or "").lower()
@@ -308,11 +313,16 @@ def main():
                 fail(f"no mesh is skinned to armature '{arm.name}' (use --ycd-only for animations alone)")
             ob = join_skinned(meshes, a.name)
             tris_in = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+            mats = list(ob.data.materials)
+            light_plan = lights.plan(ob, a, base.pick_emissive(mats, a.emissive) if mats else set(),
+                                     base.emission_color, base.base_color_image)
+            notes += light_plan["notes"] if light_plan else []
             notes += base.prepare_materials(ob, a.name, work, 1 << int(math.log2(max(4, a.texture_size))),
                                             emissive=a.emissive, emissive_shader=a.emissive_shader,
                                             emissive_strength=a.emissive_strength)
             base.fix_mesh_attributes(ob)
             drawable = make_skinned_drawable(arm, ob, a.name, a.collision, a.collision_material)
+            notes += lights.add(drawable, light_plan, a)
             ytyp_name = a.ytyp or a.name
             arch = base.make_ytyp(drawable, ytyp_name, a.lod_dist)
             arch.clip_dictionary = a.dict
@@ -349,6 +359,11 @@ def main():
             if os.path.isfile(ydr):
                 ok, bones_back, tris_back = read_back_ydr(ydr)
                 notes.append(f"read-back ydr: {'ok' if ok else 'FAILED'}, {bones_back} bones, {tris_back} tris")
+                lights_back = lights.read_back()
+                if lights_back:
+                    notes.append(f"read-back lights: {'; '.join(lights_back)}")
+                elif a.light != "none":
+                    problems.append("no light found in the read-back .ydr")
                 if not ok:
                     problems.append("Sollumz could not read the .ydr back")
                 if bones_back != n_bones:

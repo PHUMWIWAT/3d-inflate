@@ -272,7 +272,8 @@ after the normal steps 1-7: the parted model with each part's origin on its pivo
 - Look at every `--preview` frame: each part turns around its pivot and passes through nothing.
 - Soft, cute motion (mushrooms, plants, creatures): `rig_parts.py --soft "<patterns>"` makes
   those parts bend, `"scale"` keys give squash and stretch, and the cap/head keys trail the
-  stem/body by a few frames. Glow on an animated prop: `--emissive auto` on the animated export.
+  stem/body by a few frames. Glow on an animated prop: `--emissive auto` on the animated export;
+  add `--light point` for real light that spreads onto the surroundings (follows the glowing bone).
   Example: `examples/glow_mushroom_log/`.
 - Everything (routes, spec format, bone IDs, CodeWalker, test commands, RedM limits):
   `references/rigging-animation.md`. Example: `examples/animated_chest/` in the repo.

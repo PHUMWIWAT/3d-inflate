@@ -23,6 +23,9 @@ DirectX convention GTA uses) as BumpSampler; --spec auto (default) builds a grey
 roughness/metalness images as SpecSampler and sets specularFalloffMult from the mean roughness.
 Shader per material: normal_spec.sps, normal.sps, spec.sps or default.sps. See
 references/pbr-ambientcg.md. Materials without those maps export exactly as before.
+Light: --light point|spot embeds a real Sollumz light that lights up the surroundings (an emissive
+shader only brightens its own surface), placed at the glowing faces and coloured like them, with a
+corona halo (--corona). See sollumz_lights.py and docs/11, A7.
 
 Exit code: 0 = exported and verified, 1 = exported with problems (see output), 2 = error.
 The Blender user preferences are never saved.
@@ -42,6 +45,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dds import write_bc1_dds  # noqa: E402
+import sollumz_lights as lights  # noqa: E402
 
 SOLLUMZ = "bl_ext.user_default.sollumz"
 TEMPLATE_MANIFEST = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
@@ -92,7 +96,9 @@ def parse_args():
     p.add_argument("--bumpiness", type=float, help="normal map strength in game (shader default 1)")
     p.add_argument("--texture-size", type=int, default=1024, help="max texture side")
     p.add_argument("--keep-blend", help="save the prepared scene to this .blend (debugging)")
+    lights.add_args(p)
     a = p.parse_args(argv)
+    lights.validate(p, a)
     if not re.fullmatch(r"[a-z0-9_]{1,63}", a.name):
         p.error("--name must be 1-63 characters of a-z, 0-9 and _ (lowercase)")
     if a.ytyp and not re.fullmatch(r"[a-z0-9_]{1,63}", a.ytyp):
@@ -565,7 +571,10 @@ def main():
     problems = []
     try:
         expected = []
-        notes = prepare_materials(ob, a.name, work, max_side, a.emissive, a.emissive_shader,
+        mats = list(ob.data.materials)
+        light_plan = lights.plan(ob, a, pick_emissive(mats, a.emissive) if mats else set(),
+                                 emission_color, base_color_image)
+        notes = (light_plan["notes"] if light_plan else []) + prepare_materials(ob, a.name, work, max_side, a.emissive, a.emissive_shader,
                                   a.emissive_strength, a.normal_maps, a.spec, a.bumpiness, expected)
         fix_mesh_attributes(ob)
         drawable = make_drawable(ob, a.collision)
@@ -573,6 +582,7 @@ def main():
         if a.collision == "mesh":
             n = set_collision_material(drawable, a.collision_material)
             notes.append(f"collision: {n} mesh bound(s), material {a.collision_material}")
+        notes += lights.add(drawable, light_plan, a)
         make_ytyp(drawable, ytyp_name, a.lod_dist)
         if a.keep_blend:
             bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.keep_blend), copy=True)
@@ -597,8 +607,12 @@ def main():
             if not os.path.isfile(path):
                 problems.append(f"missing output {path}")
         ok, tris_back, bounds, textured, shaders, samplers = (False, 0, 0, False, [], set())
+        lights_back = []
         if os.path.isfile(ydr):
             ok, tris_back, bounds, textured, shaders, samplers = read_back(ydr)
+            lights_back = lights.read_back()
+            if a.light != "none" and not lights_back:
+                problems.append("no light found in the read-back .ydr")
             for tag, sampler in (("_n", "BumpSampler"), ("_s", "SpecSampler")):
                 if any(n.startswith(f"texture {a.name}{tag}") for n in notes) and sampler not in samplers:
                     problems.append(f"{sampler} has no texture in the read-back .ydr")
@@ -634,7 +648,8 @@ def main():
         print(f"wrote: {os.path.join(os.path.abspath(a.resource), 'fxmanifest.lua')}  (ytyps: {', '.join(manifest)})")
     print(f"read-back: {'ok' if ok else 'FAILED'}, {tris_back} tris, {bounds} bound object(s), "
           f"texture {'embedded' if textured else 'none'}, shaders: {', '.join(shaders) or 'none'}"
-          + (f", maps: {', '.join(sorted(samplers))}" if samplers else ""))
+          + (f", maps: {', '.join(sorted(samplers))}" if samplers else "")
+          + (f", lights: {'; '.join(lights_back)}" if lights_back else ""))
     for pr in problems:
         print(f"problem: {pr}")
     print(f"time: {time.time() - t0:.1f} s")

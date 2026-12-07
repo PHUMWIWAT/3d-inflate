@@ -31,6 +31,8 @@ blender -b -P skills/3d-inflate/scripts/blender/rig_parts.py -- --input out/glow
     --anim examples/glow_mushroom_log/mushroom_anims.json --preview out/glow_mushroom_log/anim_preview
 blender -b -P skills/3d-inflate/scripts/export/sollumz_export_animated.py -- --input out/glow_mushroom_log/mushroom_log_rig.blend \
     --name mushroom_log --resource out/anim_props --emissive auto --emissive-strength 4 --test-command
+# optional: real light on the log, in the spots' colour, following the big cap
+#   add  --light point --light-intensity 2 --light-range 4 --corona 0.8 --light-flash candle
 ```
 
 Glow previews (Eevee with bloom; the workbench previews of `rig_parts.py` show no glow):
