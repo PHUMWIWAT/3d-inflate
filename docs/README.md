@@ -3,8 +3,7 @@
 > A Universal Agent Skill that sculpts low-poly 3D models from PNG images using the **Inflate** technique.
 > First target: **FiveM** (GTA V) · Next target: **RedM** (RDR2)
 
-These docs summarize and expand the planning done in the ChatGPT conversation
-"Planning a 3D model-building skill" (https://chatgpt.com/share/6b15fdb6-1e88-83ec-8436-08dd961aa9e0).
+These docs summarize and expand the original planning for this skill.
 
 ---
 
