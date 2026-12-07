@@ -75,11 +75,13 @@ python scripts/blender/inflate_from_png.py --input in/bear.png --output out/bear
 
 | Asset (`--type`) | Examples | Triangles |
 |------------------|----------|-----------|
-| `tiny` | bottle, cup, food | 100–800 |
-| `small` | small sign, plush, box | 300–1,500 |
-| `medium` | chair, table, lamp | 800–3,000 |
-| `large` | shop sign, cabinet | 2,000–8,000 |
-| `very-large` | structure, stage | 5,000–20,000 |
+| `tiny` | bottle, cup, food | 300–3,000 |
+| `small` | small sign, plush, box | 1,000–6,000 |
+| `medium` | chair, table, lamp | 3,000–12,000 |
+| `large` | shop sign, cabinet | 8,000–30,000 |
+| `very-large` | structure, stage | 20,000–80,000 |
+
+FiveM handles these budgets well; go lower when the look or the server needs it. One GTA geometry holds at most 65,535 vertices: split bigger meshes by material.
 
 Textures: power of two, at most 1024 for props, one atlas per prop when possible.
 Units: 1 Blender unit = 1 m = 1 GTA unit. Origin at bottom centre, Z = 0 is the ground.

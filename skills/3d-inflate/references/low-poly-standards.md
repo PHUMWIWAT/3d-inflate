@@ -6,13 +6,17 @@ Starting values; adjust to the target server.
 
 | `--type` | Examples | Budget |
 |----------|----------|--------|
-| `tiny` | bottle, cup, phone, food | 100 – 800 |
-| `small` | small sign, plush, box | 300 – 1,500 |
-| `medium` | chair, table, bin, lantern | 800 – 3,000 |
-| `large` | shop sign, cabinet, kiosk | 2,000 – 8,000 |
-| `very-large` | structure, stage | 5,000 – 20,000 |
+| `tiny` | bottle, cup, phone, food | 300 – 3,000 |
+| `small` | small sign, plush, box | 1,000 – 6,000 |
+| `medium` | chair, table, bin, lantern | 3,000 – 12,000 |
+| `large` | shop sign, cabinet, kiosk | 8,000 – 30,000 |
+| `very-large` | structure, stage | 20,000 – 80,000 |
 
 `scripts/validation/check_mesh.py --type <name>` checks against the upper value.
+
+These budgets are sized for FiveM, which streams props of this size without trouble. For a
+strict low-poly look or a crowded server, pass a lower `--max-tris`. A single GTA geometry is
+limited to 65,535 vertices; split larger meshes by material so each part stays under it.
 
 LODs (when made): LOD1 ≈ 50%, LOD2 ≈ 25%, Very Low ≈ 10% of LOD0.
 

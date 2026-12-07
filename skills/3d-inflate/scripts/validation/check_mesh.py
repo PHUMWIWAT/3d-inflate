@@ -33,7 +33,7 @@ import struct
 import sys
 
 PED_HEIGHT = 1.818  # references/scale/player_ped_ref
-BUDGETS = {"tiny": 800, "small": 1500, "medium": 3000, "large": 8000, "very-large": 20000}
+BUDGETS = {"tiny": 3000, "small": 6000, "medium": 12000, "large": 30000, "very-large": 80000}
 WELD = 1e-5          # metres; positions closer than this count as the same point
 AREA_EPS = 1e-10     # m^2
 UV_EPS = 1e-4
