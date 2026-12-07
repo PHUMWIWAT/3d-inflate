@@ -34,11 +34,12 @@
 
 ## File layout (from the chat + added `references/sand3d/`)
 
-> This repository's root **is** the skill folder (`SKILL.md` at the root). The skill's `name` is
-> `ai-3d-asset-artist`; when installing it into an agent's skills directory, use that as the folder name.
+> The skill folder is `skills/3d-inflate/` in this repository (the tree below). `tests/` and `docs/`
+> stay at the repository root so `npx skills add PHUMWIWAT/3d-inflate` installs only the skill.
+> The skill's `name` is `3d-inflate`; use that as the folder name when installing by hand.
 
 ```text
-ai-3d-asset-artist/
+3d-inflate/
 │
 ├── SKILL.md
 │

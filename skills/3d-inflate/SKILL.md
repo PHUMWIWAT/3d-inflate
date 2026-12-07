@@ -1,5 +1,5 @@
 ---
-name: ai-3d-asset-artist
+name: 3d-inflate
 description: Turn PNG images (or any picture) into low-poly, game-ready 3D models using the
   inflate technique, procedural modeling (Sand3D / Blender Python) or image-to-3D, then
   optimize in Blender and export for FiveM (GTA V) and later RedM (RDR2). Use when asked to

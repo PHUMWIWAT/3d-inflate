@@ -25,7 +25,7 @@ quit.blend
 *.ytd
 *.ytyp
 *.ybn
-!templates/**
+!skills/3d-inflate/templates/**
 
 # Editors / IDEs
 .vscode/

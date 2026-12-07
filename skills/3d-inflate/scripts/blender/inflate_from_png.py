@@ -541,7 +541,7 @@ def write_glb(path, pos, nrm, uv, faces, tex, name):
     vp, vn, vt = add(pos.tobytes(), 34962), add(nrm.tobytes(), 34962), add(uv.tobytes(), 34962)
     vi, vimg = add(idx.tobytes(), 34963), add(image)
     gltf = {
-        "asset": {"version": "2.0", "generator": "ai-3d-asset-artist inflate_from_png.py"},
+        "asset": {"version": "2.0", "generator": "3d-inflate inflate_from_png.py"},
         "scene": 0, "scenes": [{"nodes": [0]}],
         "nodes": [{"mesh": 0, "name": name}],
         "meshes": [{"name": name, "primitives": [{
@@ -579,7 +579,7 @@ def write_obj(path, pos, nrm, uv, faces, tex, name):
     with open(base + ".mtl", "w", encoding="ascii") as f:
         f.write(f"newmtl {name}_mat\nKd 1 1 1\nKs 0 0 0\nmap_Kd {tex_name}\n")
     with open(path, "w", encoding="ascii") as f:
-        f.write(f"# ai-3d-asset-artist inflate_from_png.py (Y-up, metres)\nmtllib {mtl_name}\no {name}\n")
+        f.write(f"# 3d-inflate inflate_from_png.py (Y-up, metres)\nmtllib {mtl_name}\no {name}\n")
         f.writelines(f"v {x:.6f} {y:.6f} {z:.6f}\n" for x, y, z in pos)
         f.writelines(f"vt {u:.6f} {1 - v:.6f}\n" for u, v in uv)
         f.writelines(f"vn {x:.5f} {y:.5f} {z:.5f}\n" for x, y, z in nrm)

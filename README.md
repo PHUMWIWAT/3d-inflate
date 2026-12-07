@@ -1,6 +1,6 @@
 # AI 3D Asset Artist
 
-An Agent Skill (`SKILL.md`) that turns PNG images into low-poly, game-ready 3D props and exports them
+An Agent Skill ([`skills/3d-inflate/SKILL.md`](skills/3d-inflate/SKILL.md)) that turns PNG images into low-poly, game-ready 3D props and exports them
 for **FiveM (GTA V)**, with **RedM (RDR2)** support planned.
 
 The main technique is **inflate**: trace the image's silhouette, triangulate it, puff it up by distance
@@ -27,7 +27,7 @@ The skill follows the open Agent Skills format (`SKILL.md` with `name` / `descri
 | Agent | Support |
 |-------|---------|
 | Claude Code | Native skill |
-| OpenAI Codex | Native skill (`agents/openai.yaml`) |
+| OpenAI Codex | Native skill (`skills/3d-inflate/agents/openai.yaml`) |
 | Gemini CLI, Cursor, GitHub Copilot, OpenCode | Agent Skills |
 | Others | Ask the agent to read `SKILL.md` first, or copy it into `AGENTS.md` / `GEMINI.md` |
 
@@ -40,16 +40,31 @@ The skill follows the open Agent Skills format (`SKILL.md` with `name` / `descri
 
 ## Installation
 
-Copy (or clone) this folder into your agent's skills directory, for example for Claude Code:
+Install with the [skills CLI](https://github.com/vercel-labs/skills) (Node.js 22.20+). It detects your
+agents (Claude Code, Codex, Cursor, Gemini CLI, OpenCode and more) and copies the skill into each one:
 
 ```bash
-git clone <repo-url> ~/.claude/skills/ai-3d-asset-artist
+npx skills add PHUMWIWAT/3d-inflate
 ```
+
+Common options:
+
+```bash
+npx skills add PHUMWIWAT/3d-inflate -g                     # for your user, not just this project
+npx skills add PHUMWIWAT/3d-inflate -a claude-code -g -y   # Claude Code only, no prompts
+npx skills add PHUMWIWAT/3d-inflate --list                 # show the skill without installing
+npx skills update 3d-inflate                               # pull the latest version later
+```
+
+Manual install: copy `skills/3d-inflate/` into your agent's skills folder, for example
+`~/.claude/skills/3d-inflate/` for Claude Code.
 
 Then ask the agent something like: *"Turn this image into a low-poly FiveM prop, check its size and
 poly count, and export it."*
 
 ## Quick start (manual)
+
+Run from `skills/3d-inflate/` (or from the installed skill folder):
 
 ```bash
 # 1. Inflate a PNG into a mesh
@@ -68,21 +83,22 @@ blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/bear.glb --nam
 ```
 
 Drop `out/my_props` into your server's `resources` folder, `ensure my_props`, and spawn it in game.
-Full steps: [workflows/fivem-export.md](workflows/fivem-export.md).
+Full steps: [workflows/fivem-export.md](skills/3d-inflate/workflows/fivem-export.md).
 
 ## Project layout
 
 ```
-SKILL.md                 Skill entry point (instructions the agent reads)
-agents/openai.yaml       OpenAI Codex metadata
-references/              Detailed guides loaded on demand (inflate, FiveM, RedM, QC, scale ped)
-scripts/blender/         inflate_from_png.py, render_preview.py
-scripts/export/          sollumz_export_ydr.py, dds.py (BC1 DDS writer)
-scripts/validation/      check_mesh.py
-templates/fivem/         fxmanifest.lua and spawn-test client script
-workflows/               Step-by-step workflows
-tests/                   Test images and the inflate test runner
-docs/                    Design docs, architecture and roadmap
+skills/3d-inflate/           The skill (this is what `npx skills add` installs)
+  SKILL.md                   Skill entry point (instructions the agent reads)
+  agents/openai.yaml         OpenAI Codex metadata
+  references/                Detailed guides loaded on demand (inflate, FiveM, RedM, QC, scale ped)
+  scripts/blender/           inflate_from_png.py, render_preview.py
+  scripts/export/            sollumz_export_ydr.py, dds.py (BC1 DDS writer)
+  scripts/validation/        check_mesh.py
+  templates/fivem/           fxmanifest.lua and spawn-test client script
+  workflows/                 Step-by-step workflows
+tests/                       Test images and the inflate test runner (not installed)
+docs/                        Design docs, architecture and roadmap (not installed)
 ```
 
 ## Tests

@@ -177,7 +177,7 @@ The mesh is closed (manifold) for every preset and passes `check_mesh.py` withou
 ## Tests
 
 ```bash
-python tests/make_test_images.py      # 18 images: holes, islands, text, thin parts, no alpha, tiny, large, back image
+python tests/make_test_images.py      # (source repo only) 18 images: holes, islands, text, thin parts, no alpha, tiny, large, back image
 python tests/run_inflate_tests.py     # inflate + check_mesh for each; prints PASS/FAIL per case
 ```
 

@@ -10,7 +10,7 @@ It is a reference only: it is never exported into a resource.
 | `player_ped_ref.json` | Measurements in machine-readable form |
 | `preview_front.png`, `preview_side.png` | What it looks like |
 
-Source: `docs/model-person.blend` (object `MODEL F`), cleaned with transforms applied.
+Source: `docs/model-person.blend` in the source repo (not installed with the skill) (object `MODEL F`), cleaned with transforms applied.
 
 ## Facts
 

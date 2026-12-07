@@ -14,8 +14,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMG = os.path.join(ROOT, "tests", "images")
-INFLATE = os.path.join(ROOT, "scripts", "blender", "inflate_from_png.py")
-CHECK = os.path.join(ROOT, "scripts", "validation", "check_mesh.py")
+INFLATE = os.path.join(ROOT, "skills", "3d-inflate", "scripts", "blender", "inflate_from_png.py")
+CHECK = os.path.join(ROOT, "skills", "3d-inflate", "scripts", "validation", "check_mesh.py")
 
 # id, image, inflate args, check_mesh args
 CASES = [

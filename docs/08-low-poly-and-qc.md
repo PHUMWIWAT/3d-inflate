@@ -46,7 +46,7 @@
 - [ ] Scaled in metres, realistic size
 - [ ] Checked against the player scale reference (`references/scale/player_ped_ref.*`, 1.818 m):
       placed beside the prop on the same ground (Z = 0), size looks right in a front render,
-      reference removed before export (see [scale reference](../references/scale/README.md))
+      reference removed before export (see [scale reference](../skills/3d-inflate/references/scale/README.md))
 - [ ] Origin at bottom centre, transforms applied
 
 ### UV / Texture
@@ -69,7 +69,7 @@
 
 ## Validator script (`scripts/validation/check_mesh.py`)
 
-Implemented in [`scripts/validation/check_mesh.py`](../scripts/validation/check_mesh.py) — **pure Python 3.8+,
+Implemented in [`scripts/validation/check_mesh.py`](../skills/3d-inflate/scripts/validation/check_mesh.py) — **pure Python 3.8+,
 no packages**, so any agent can run it. Reads `.glb/.gltf/.obj` (Y-up) and reports in Z-up metres.
 
 ```text
@@ -114,7 +114,7 @@ blender -b -P scripts/blender/render_preview.py -- --input out/logo.glb --out ou
 # → front.png, three_quarter.png, side.png, back.png
 ```
 
-Implemented in [`scripts/blender/render_preview.py`](../scripts/blender/render_preview.py).
+Implemented in [`scripts/blender/render_preview.py`](../skills/3d-inflate/scripts/blender/render_preview.py).
 Input: `.glb/.gltf/.obj/.fbx/.stl/.blend`. Options:
 
 | Flag | Default | Effect |

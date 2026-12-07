@@ -11,7 +11,7 @@ plus supporting files (references, scripts, templates) that the agent loads only
 
 ```markdown
 ---
-name: ai-3d-asset-artist
+name: 3d-inflate
 description: Build low-poly game-ready 3D models from PNG images using the inflate technique,
   procedural modeling (Sand3D) and Blender, then export for FiveM (and later RedM).
   Use when asked to turn an image into a 3D model, make a prop, or export to FiveM/RedM.
