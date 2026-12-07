@@ -36,7 +36,7 @@ If something is missing, say what is missing and stop at the last step you can f
    - Object made of geometric parts (furniture, lamp, barrel, fence) → Procedural (Sand3D or bpy)
    - Complex 3D object with one image and no procedural route → Image-to-3D, then heavy cleanup
    - Mixed objects → combine (e.g. pole = procedural, sign face = inflate)
-3. **Build** the mesh (Inflate: `references/inflate-workflow.md`; procedural: `references/sand3d/overview.md`,
+3. **Build** the mesh as separate, named parts (see Separate Parts below; Inflate: `references/inflate-workflow.md`; procedural: `references/sand3d/overview.md`,
    `references/blender-python.md`).
 4. **Inspect** before optimizing — render previews with the life-size player beside the prop:
    ```bash
@@ -52,8 +52,35 @@ If something is missing, say what is missing and stop at the last step you can f
    Exit `0` = PASS, `1` = FAIL (fix what it lists), `2` = unreadable file.
    Use `--allow-open` only for flat signs, cards and other open shapes on purpose.
 7. **Export** for the target game (`references/fivem-assets.md`, `references/redm-assets.md`).
-8. **Report**: technique used, triangle count, texture size, dimensions, files produced, and anything
+8. **Report**: technique used, parts and pivots, triangle count, texture size, dimensions, files produced, and anything
    not verified (for example, not spawn-tested in game).
+
+## Separate Parts
+
+Build every object as separate parts, never as one fused mesh, so it can get bones and
+animation later. Example: a table is `table_top` plus `table_leg_fl`, `table_leg_fr`,
+`table_leg_bl`, `table_leg_br`.
+
+- One part = one piece that is made, replaced or could move on its own: a table top, each leg,
+  a door, a drawer, a lid, a wheel, a lamp head, a sign face and its pole.
+- One object (mesh) per part in the source file (`.blend` / GLB). Name it `<object>_<part>`
+  in snake_case, with side tags when there are copies (`_l`/`_r`, `_fl`/`_fr`/`_bl`/`_br`).
+- Put each part's origin where it would turn or attach (a hinge, an axle, the joint with
+  the part it hangs from), not at the world centre. The whole object's root still sits at
+  bottom centre, Z = 0.
+- Parent parts in a hierarchy that follows how they attach (`table_top` → legs; `cabinet_body`
+  → `cabinet_door_l`). Parts must touch or overlap slightly; no gaps.
+- Sand3D: keep each part its own entry in `s3d.group` / `s3d.assembly`; do not `s3d.merge` or
+  `s3d.join` pieces that are different parts (merging copies of the same part, such as the
+  rods of one guard, is fine).
+- Inflate builds one piece per image region. For multi-part objects, inflate each part on its
+  own (one PNG per part) or combine with procedural parts, then assemble.
+- Check in Blender that the parts arrive as separate, named objects. If a step fused them,
+  split by loose parts and rename them.
+- Save this parted source (`.blend` or GLB) next to the export. The FiveM static-prop export
+  (`sollumz_export_ydr.py`) joins the parts into one drawable; that is fine for a static prop,
+  and the parted source stays the master for rigging and animation later.
+- In the report, list the parts and their pivots.
 
 ## Inflate
 
@@ -117,7 +144,7 @@ https://github.com/Sandflow-ai/sand3d
 5. Use assemblies to organize complex objects.
 6. Use appropriate geometry operations instead
    of manually constructing every vertex.
-7. Keep geometry editable and reproducible.
+7. Keep geometry editable and reproducible, with each part separate (see Separate Parts).
 8. Inspect the generated mesh before optimization.
 9. Keep triangle counts sensible for the look and the server; no fixed per-type budget.
 10. Export and validate the final asset separately.

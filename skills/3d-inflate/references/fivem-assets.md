@@ -40,6 +40,8 @@ blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/model.glb --na
 What it does:
 
 1. Imports the model, unparents, applies transforms, joins into one mesh named `--name`.
+   This join happens only in the exported static prop: keep the parted source file (one named
+   object per part, see "Separate Parts" in `SKILL.md`) as the master for rigging later.
 2. Converts each material's base-colour image to a BC1 DDS with mips (`scripts/export/dds.py`,
    numpy only), converts the material to the `default.sps` shader and embeds the DDS in the ydr.
    No separate `.ytd` is needed.
