@@ -226,7 +226,7 @@ Operators: `sollumz.createshadermaterial(shader_index=…)` (`materials.py:348-3
   "is not in DDS format. Please, convert it to a DDS file." (`<SZ>\ytd\ytdexport.py:115-136`).
   The ytd tool can only add `*.dds` files (`<SZ>\ytd\operators\txd.py:78-104`).
 - The repo exporter writes **BC1** (no alpha) DDS for `DiffuseSampler` and sets
-  `node.texture_properties.embedded = True` (`sollumz_export_ydr.py:165-195`). That is fine for opaque emissive
+  `node.texture_properties.embedded = True` (`sollumz_export_ydr.py:233-289`). That is fine for opaque emissive
   shaders. **`_alpha` / `_clip` / additive variants need an alpha-capable format** (e.g. BC3/DXT5), which the
   current script cannot write.
 - The exporter's `--emissive none|all|auto|<names>` option applies recipes C1/C2 headlessly with the opaque
@@ -309,7 +309,7 @@ Helper functions (Python): `tools.boundhelper.convert_obj_to_composite(obj, boun
 - Sollumz docs: there are normal ybns, `hi@` ybns ("for weapon bullets") and `ma@` ybns (procedural grass/trash)
   ([Collisions](https://docs.sollumz.org/documentation/collisions.ybn)). Map collision usually lives in separate
   ybns placed in the world. A spawnable prop usually carries embedded collision. The repo exporter already does
-  this with `--collision mesh` (`sollumz_export_ydr.py:17, 222-236`).
+  this with `--collision mesh` (`sollumz_export_ydr.py:17, 316-330`).
 - **ytyp link:** "Auto-Create From Selected" sets `physics_dictionary = obj.name` when the object has collision,
   except for fragments (`<SZ>\ytyp\operators\ytyp.py:260-298`). The same happens when assigning the asset
   (`ytyp/properties/ytyp.py:289-293`).
@@ -396,7 +396,7 @@ From strongest (nothing collides) to most selective:
 
 1. **No bounds at all.** Don't enable Auto-Embed Collision, don't parent any Bound Composite to the Drawable,
    and export no ybn. The archetype then gets `physics_dictionary = ""` (`ytyp/operators/ytyp.py:289`). The repo
-   exporter does exactly this with `--collision none` (`sollumz_export_ydr.py:17, 61, 224`). Side effect: bullets,
+   exporter does exactly this with `--collision none` (`sollumz_export_ydr.py:17, 66, 318`). Side effect: bullets,
    camera and raycasts also pass through. Whether a spawned object without bounds can still use physics (fall,
    `PlaceObjectOnGroundProperly`) is **UNVERIFIED**.
 2. **Keep a bound, restrict its flags.** Use the "Water surface" / "Deep surface" style (B4): type
@@ -457,7 +457,7 @@ types, `IS_STREET_LIGHT`) (`ytyp/properties/ytyp.py:53-111, 453-454`), `physics_
 ## Part C — Recipes
 
 The snippets assume Blender with Sollumz enabled. `SZ = "bl_ext.user_default.sollumz"` matches the repo exporter
-(`sollumz_export_ydr.py:39`). Module access uses `sys.modules[...]`, as in the exporter.
+(`sollumz_export_ydr.py:41`). Module access uses `sys.modules[...]`, as in the exporter.
 
 ```python
 import bpy, sys
@@ -491,7 +491,7 @@ for i, m in enumerate(list(ob.data.materials)):
 ```
 
 That `MaterialConverter.convert()` returns the new material is shown by its signature at
-`ydr/operators/materials.py:176` and by the repo exporter, which uses the return value (`sollumz_export_ydr.py:189`).
+`ydr/operators/materials.py:176` and by the repo exporter, which uses the return value (`sollumz_export_ydr.py:276`).
 
 ### C2. Only a sign or lamp part glowing
 
@@ -549,7 +549,7 @@ for o in drawable.children_recursive:
 ```
 
 This is what `sollumz_export_ydr.py --collision mesh --collision-material WOOD_SOLID_MEDIUM` already does
-(`sollumz_export_ydr.py:206-236`). For a cheaper bound, replace the poly mesh with a Bound Box child
+(`sollumz_export_ydr.py:300-330`). For a cheaper bound, replace the poly mesh with a Bound Box child
 (`bh.create_bound_shape(props.SollumType.BOUND_BOX)`, sized with `obj.sz_bound_shape.box_extents`,
 `ybn/properties.py:306`), parented to the composite, with flags applied via
 `bh.apply_flag_preset(box, "General (Default)")`.
