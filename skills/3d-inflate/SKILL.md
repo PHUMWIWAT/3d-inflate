@@ -4,7 +4,8 @@ description: Turn PNG images (or any picture) into low-poly, game-ready 3D model
   inflate technique, procedural modeling (Sand3D / Blender Python) or image-to-3D, then
   optimize in Blender and export for FiveM (GTA V) and later RedM (RDR2). Use when asked to
   make a 3D model or prop from an image, inflate a PNG, build a low-poly asset, add PBR textures
-  (ambientCG, CC0) to parts, check a prop's size or poly count, or export YDR/YTD/YTYP for FiveM or RedM.
+  (ambientCG, CC0) to parts, check a prop's size or poly count, export YDR/YTD/YTYP for FiveM or RedM,
+  or add bones, a skeleton, rigging or animation (opening lid, door, lever, ped emote, YCD clip dictionary).
 ---
 
 # AI 3D Asset Artist
@@ -108,7 +109,7 @@ animation later. Example: a table is `table_top` plus `table_leg_fl`, `table_leg
   split by loose parts and rename them.
 - Save this parted source (`.blend` or GLB) next to the export. The FiveM static-prop export
   (`sollumz_export_ydr.py`) joins the parts into one drawable; that is fine for a static prop,
-  and the parted source stays the master for rigging and animation later.
+  and the parted source stays the master for rigging and animation (see Bones and Animation).
 - In the report, list the parts and their pivots.
 
 ## Inflate
@@ -242,6 +243,31 @@ Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollum
 - RedM: Sollumz_RDR is still being evaluated. GTA V files do not work in RedM as is.
   Say clearly what is unverified. Details: `references/redm-assets.md`.
 
+## Bones and Animation
+
+Only for a model that has to move (a lid, door, drawer, wheel, lever) or a new ped motion. It comes
+after the normal steps 1-7: the parted model with each part's origin on its pivot is the input.
+
+- Animated prop: rig, key clips from a JSON spec, look at the previews, export:
+
+  ```bash
+  blender -b -P scripts/blender/rig_parts.py -- --input out/chest.glb --output out/chest_rig.blend \
+      --name treasure_chest --anim anims/chest.json --preview out/chest_anim/
+  blender -b -P scripts/export/sollumz_export_animated.py -- --input out/chest_rig.blend \
+      --name treasure_chest --resource out/anim_props --test-command
+  ```
+
+  One bone per moving part, rigid skin, root bone at the origin. The export gives a skinned `.ydr`,
+  a `.ytyp` pointing at the clip dictionary, and `<dict>.ycd.xml`.
+- Ped animation: the user imports the game ped with Sollumz (game bone names and tags), keys it with
+  `scripts/blender/animate_bones.py` or by hand, then exports with `--ycd-only --dict <name>`.
+  Never invent or rename ped bones.
+- Sollumz writes clip dictionaries only as CodeWalker XML: the `.ycd.xml` must be converted to a
+  binary `.ycd` with CodeWalker before FiveM can load it. Say so in the report.
+- Look at every `--preview` frame: each part turns around its pivot and passes through nothing.
+- Everything (routes, spec format, bone IDs, CodeWalker, test commands, RedM limits):
+  `references/rigging-animation.md`. Example: `examples/animated_chest/` in the repo.
+
 ## References
 
 | File | Read when |
@@ -260,4 +286,5 @@ Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollum
 | `references/fivem-assets.md` | Exporting to FiveM |
 | `references/fivem-weapons.md` | Making a FiveM add-on weapon (YDR + weapon metas from a template) |
 | `references/redm-assets.md` | Exporting to RedM |
+| `references/rigging-animation.md` | Bones, skeletons, rigging, animation clips (YCD), ped animations, CodeWalker |
 | `references/scale/README.md` | Checking real-world size |

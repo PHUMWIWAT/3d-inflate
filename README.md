@@ -24,6 +24,11 @@ a Sollumz export to `.ydr` / `.ytyp`.
   export carries them as `normal_spec.sps` (normal map + spec map from roughness/metalness).
 - **FiveM export** (`sollumz_export_ydr.py`): `.ydr` with embedded BC1 texture and collision, `.ytyp`
   archetype, and optionally a complete resource with `fxmanifest.lua` and a spawn-test command.
+- **Bones and animation** (`rig_parts.py` + `animate_bones.py` + `sollumz_export_animated.py`): turn the
+  parted model into a rigid-skinned rig (one bone per moving part, at its pivot), key clips from a small
+  JSON spec, preview them, and export a skinned `.ydr` + clip dictionary + `.ytyp` for FiveM. The same
+  exporter writes clip dictionaries alone for a GTA V ped skeleton imported with Sollumz. Example:
+  [`examples/animated_chest`](examples/animated_chest/README.md).
 
 ## Supported agents
 

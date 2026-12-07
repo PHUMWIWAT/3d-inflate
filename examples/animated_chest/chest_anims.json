@@ -1,0 +1,30 @@
+{
+  "fps": 30,
+  "clips": {
+    "chest_open": {
+      "end": 30,
+      "interp": "BEZIER",
+      "keys": {
+        "chest_lid":   [[0, {"rot": [0, 0, 0]}], [30, {"rot": [-105, 0, 0]}]],
+        "chest_latch": [[0, {"rot": [0, 0, 0]}], [6, {"rot": [-35, 0, 0]}], [18, {"rot": [10, 0, 0]}], [30, {"rot": [0, 0, 0]}]]
+      }
+    },
+    "chest_close": {
+      "end": 24,
+      "interp": "BEZIER",
+      "keys": {
+        "chest_lid":   [[0, {"rot": [-105, 0, 0]}], [24, {"rot": [0, 0, 0]}]],
+        "chest_latch": [[0, {"rot": [0, 0, 0]}], [24, {"rot": [0, 0, 0]}]]
+      }
+    },
+    "chest_idle_open": {
+      "end": 60,
+      "cycle": true,
+      "interp": "BEZIER",
+      "keys": {
+        "chest_lid":   [[0, {"rot": [-105, 0, 0]}], [30, {"rot": [-101, 0, 0]}]],
+        "chest_latch": [[0, {"rot": [0, 0, 0]}], [30, {"rot": [-6, 0, 0]}]]
+      }
+    }
+  }
+}
