@@ -274,7 +274,9 @@ after the normal steps 1-7: the parted model with each part's origin on its pivo
   those parts bend, `"scale"` keys give squash and stretch, and the cap/head keys trail the
   stem/body by a few frames. Glow on an animated prop: `--emissive auto` on the animated export;
   add `--light point` for real light that spreads onto the surroundings (follows the glowing bone).
-  Example: `examples/glow_mushroom_log/`.
+  Example: `examples/glow_mushroom_log/`. Many glowing pieces (fruit, bulbs, gems):
+  `--light-each island --light-max N` gives each piece its own light on its own bone
+  (`examples/apple_tree/`).
 - Everything (routes, spec format, bone IDs, CodeWalker, test commands, RedM limits):
   `references/rigging-animation.md`. Example: `examples/animated_chest/` in the repo.
 

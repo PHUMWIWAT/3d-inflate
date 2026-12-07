@@ -19,7 +19,9 @@ Run with Blender (Sollumz add-on enabled, with its dependencies):
 --collision mesh|none        a static mesh bound of the rest pose (default mesh)
 --emissive / --emissive-shader / --emissive-strength   glowing materials, as in sollumz_export_ydr.py
 --light point|spot (+ --light-*, --corona)   a real light that lights the surroundings, as in
-               sollumz_export_ydr.py; --light-bone auto makes it follow the bone that moves the glow
+               sollumz_export_ydr.py; --light-bone auto makes it follow the bone that moves the glow;
+               --light-each island|bone (+ --light-max N) puts one light on every glowing piece,
+               each following its own bone (e.g. every apple on a tree)
 
 Sollumz 2.9 writes clip dictionaries only as CodeWalker XML (<dict>.ycd.xml). FiveM streams
 binary .ycd: convert it with CodeWalker (RPF Explorer > Import XML, or

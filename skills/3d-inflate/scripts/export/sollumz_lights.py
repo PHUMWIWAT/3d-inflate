@@ -12,6 +12,9 @@ In a skinned drawable (the animated exporter) a light position is stored in the 
 (bone ID 0 = the root bone; the Sollumz importer reads it back that way), so the light is always
 bound to a bone with Sollumz's own bone constraint: --light-bone auto = the bone with the most
 weight on the glowing faces (the light moves with it), root = static, or a bone name.
+Several lights (--light-each): island = one per connected glowing piece, bone = one per bone that
+carries glow; each sits at its piece's centre and follows that piece's bone. The nearest pieces are
+merged (area-weighted) until at most --light-max remain.
 """
 
 import math
@@ -33,6 +36,13 @@ def add_args(p, animated=False):
                    help="add a Sollumz light to the drawable (default none)")
     g.add_argument("--light-pos", default="auto",
                    help="auto (centre of the glowing faces, else the model centre) or x,y,z in metres")
+    g.add_argument("--light-each", choices=("none", "island", "bone"), default="none",
+                   help="several lights instead of one: island = one per connected glowing piece (every "
+                        "fruit, lamp or gem), bone = one per bone that carries glow. Each sits at the centre "
+                        "of its piece and (animated) follows the bone with the most weight on it")
+    g.add_argument("--light-max", type=int, default=8,
+                   help="with --light-each: the nearest pieces are merged until at most this many lights "
+                        "remain (default 8; every light costs in game)")
     g.add_argument("--light-color", default="auto",
                    help="auto (glow colour of the emissive material, else white) or r,g,b 0-1 or #rrggbb")
     g.add_argument("--light-intensity", type=float, default=2.0,
@@ -94,7 +104,11 @@ def validate(p, a):
     if a.light == "none":
         return
     if a.light_pos != "auto":
+        if a.light_each != "none":
+            p.error("--light-each places the lights itself; leave --light-pos at auto")
         a.light_pos = _floats(a.light_pos, 3, "--light-pos", p)
+    if a.light_max < 1:
+        p.error("--light-max must be at least 1")
     c = a.light_color.strip()
     if c.startswith("#") and len(c) == 7:
         a.light_color = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -114,6 +128,64 @@ def validate(p, a):
 def _glow_faces(ob, glow):
     me = ob.data
     return [poly for poly in me.polygons if poly.material_index in glow]
+
+
+def _islands(faces):
+    """Split faces into connected pieces (faces sharing a vertex)."""
+    parent = {}
+
+    def find(i):
+        while parent.setdefault(i, i) != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for f in faces:
+        vs = list(f.vertices)
+        for v in vs[1:]:
+            ra, rb = find(vs[0]), find(v)
+            if ra != rb:
+                parent[ra] = rb
+    groups = {}
+    for f in faces:
+        groups.setdefault(find(f.vertices[0]), []).append(f)
+    return list(groups.values())
+
+
+def _by_bone(ob, faces):
+    """Group faces by the vertex group with the most weight on each face."""
+    groups = {}
+    for f in faces:
+        total = {}
+        for i in f.vertices:
+            for g in ob.data.vertices[i].groups:
+                total[g.group] = total.get(g.group, 0.0) + g.weight
+        groups.setdefault(max(total, key=total.get) if total else -1, []).append(f)
+    return list(groups.values())
+
+
+def _centre(faces, mw):
+    area = sum(f.area for f in faces) or 1.0
+    return mw @ (sum((f.center * f.area for f in faces), Vector()) / area), area
+
+
+def _pieces(ob, faces, how, limit):
+    """Glowing faces -> list of face lists, merged nearest-first down to `limit` pieces."""
+    groups = _islands(faces) if how == "island" else _by_bone(ob, faces)
+    mw = ob.matrix_world
+    items = [[g, *_centre(g, mw)] for g in groups]
+    found = len(items)
+    while len(items) > limit:
+        best = None
+        for i in range(len(items)):
+            for j in range(i + 1, len(items)):
+                d = (items[i][1] - items[j][1]).length
+                if best is None or d < best[0]:
+                    best = (d, i, j)
+        _d, i, j = best
+        merged = items[i][0] + items[j][0]
+        items[i] = [merged, *_centre(merged, mw)]
+        del items[j]
+    return [it[0] for it in items], found
 
 
 def _bright_mean(img, max_side=64):
@@ -165,12 +237,28 @@ def plan(ob, a, glow, emission_color, base_color_image):
     peak = max(color)
     if peak > 1e-4:
         color = tuple(min(1.0, x / peak) for x in color)  # hue only; brightness is --light-intensity
-    bone = None
-    if getattr(a, "light_bone", None) not in (None, "root"):
-        bone = _pick_bone(ob, faces, a.light_bone)
+    want_bone = getattr(a, "light_bone", None) not in (None, "root")
+    each = getattr(a, "light_each", "none")
+    if each != "none" and faces:
+        pieces, found = _pieces(ob, faces, each, a.light_max)
+        items = []
+        for g in pieces:
+            p, _area = _centre(g, mw)
+            items.append({"pos": p, "bone": _pick_bone(ob, g, a.light_bone) if want_bone else None})
+        notes.append(f"light plan: {len(items)} {a.light} lights, one per glowing {each} ({found} found"
+                     + (f", nearest merged down to --light-max {a.light_max}" if found > len(items) else "")
+                     + f"), colour ({', '.join(f'{x:.2f}' for x in color)}) [{src}]")
+        for k, it in enumerate(items):
+            p = it["pos"]
+            notes.append(f"  light {k}: ({p.x:.3f}, {p.y:.3f}, {p.z:.3f})"
+                         + (f", follows bone {it['bone']}" if it["bone"] else ""))
+        return {"items": items, "color": color, "notes": notes}
+    if each != "none":
+        notes.append("light plan: --light-each found no glowing faces; one light instead")
+    bone = _pick_bone(ob, faces, a.light_bone) if want_bone else None
     notes.append(f"light plan: {a.light} at ({pos.x:.3f}, {pos.y:.3f}, {pos.z:.3f}) [{where}], colour "
                  f"({', '.join(f'{x:.2f}' for x in color)}) [{src}]" + (f", follows bone {bone}" if bone else ""))
-    return {"pos": pos, "color": color, "bone": bone, "notes": notes}
+    return {"items": [{"pos": pos, "bone": bone}], "color": color, "notes": notes}
 
 
 def _pick_bone(ob, faces, wanted):
@@ -194,20 +282,29 @@ def _pick_bone(ob, faces, wanted):
 
 
 def add(drawable, pl, a):
-    """Create the light under the drawable. Returns notes."""
+    """Create the light(s) under the drawable. Returns notes."""
     if pl is None:
         return []
+    notes = []
+    items = pl["items"]
+    for k, it in enumerate(items):
+        suffix = "_light" if len(items) == 1 else f"_light_{k:02d}"
+        notes += _add_one(drawable, it["pos"], it["bone"], pl["color"], a, drawable.name + suffix)
+    return notes
+
+
+def _add_one(drawable, pos, bone, color, a, name):
     props = sys.modules[SOLLUMZ + ".sollumz_properties"]
     bh = sys.modules[SOLLUMZ + ".tools.blenderhelper"]
     stype = props.LightType.SPOT if a.light == "spot" else props.LightType.POINT
-    data = bpy.data.lights.new(name=f"{drawable.name}_light", type="SPOT" if a.light == "spot" else "POINT")
+    data = bpy.data.lights.new(name=name, type="SPOT" if a.light == "spot" else "POINT")
     data.sollum_type = stype
-    obj = bh.create_blender_object(props.SollumType.LIGHT, f"{drawable.name}_light", data)
+    obj = bh.create_blender_object(props.SollumType.LIGHT, name, data)
     obj.parent = drawable
     rot = Vector(a.light_dir).normalized().to_track_quat("-Z", "Y").to_matrix().to_4x4()
-    obj.matrix_world = Matrix.Translation(pl["pos"]) @ rot
+    obj.matrix_world = Matrix.Translation(pos) @ rot
 
-    data.color = pl["color"]
+    data.color = color
     lp = data.light_properties
     lp.intensity = a.light_intensity
     lp.falloff = a.light_range
@@ -229,7 +326,7 @@ def add(drawable, pl, a):
     bound = ""
     if drawable.type == "ARMATURE":
         arm = drawable
-        name = pl["bone"]
+        name = bone
         if not name or name not in arm.data.bones:
             name = next((b.name for b in arm.data.bones if b.parent is None), None)
         if name is None:
@@ -246,7 +343,7 @@ def add(drawable, pl, a):
         drift = (obj.matrix_world.translation - want.translation).length
         bound = f", bone {name}" + (f" (WARNING: rest position off by {drift:.3f} m)" if drift > 1e-3 else "")
 
-    return [f"light: {a.light}, intensity {a.light_intensity:g}, range {a.light_range:g} m, "
+    return [f"light {name}: {a.light}, intensity {a.light_intensity:g}, range {a.light_range:g} m, "
             f"falloff exp {a.light_falloff_exp:g}"
             + (f", cone {a.light_cone:g} deg" if a.light == "spot" else "")
             + (f", corona {a.corona:g}" if a.corona > 0 else ", no corona")

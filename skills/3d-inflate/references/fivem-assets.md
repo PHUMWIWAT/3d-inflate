@@ -76,6 +76,7 @@ What it does:
 | `--emissive-strength` | shader default | `emissiveMultiplier`, 0–16 |
 | `--light` | `none` | `point` or `spot`: embed a real Sollumz light that lights up the surroundings (emissive only brightens its own surface) |
 | `--light-pos` / `--light-color` | `auto` | Auto: centre and colour of the glowing faces (else model centre, white). Or `x,y,z` / `r,g,b` / `#rrggbb` |
+| `--light-each` / `--light-max` | `none` / `8` | Several lights: `island` = one at the centre of every connected glowing piece (each fruit, bulb, gem), `bone` = one per bone that carries glow; the nearest pieces are merged until at most `--light-max` remain. Each light follows its own piece's bone (animated) |
 | `--light-intensity` / `--light-range` / `--light-falloff-exp` | `2` / `6` m / `32` | Brightness (Rockstar wall light 1, streetlight 32), falloff distance, falloff exponent |
 | `--light-cone` / `--light-dir` | `45` / `0,0,-1` | Spot only: outer cone angle (inner = half), direction |
 | `--corona` / `--corona-intensity` / `--corona-only` | `0.5` / `1` / off | Halo sprite around the lamp; `0` = none; `--corona-only` = halo without lighting anything |

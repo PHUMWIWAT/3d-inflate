@@ -32,6 +32,8 @@ a Sollumz export to `.ydr` / `.ytyp`.
   instead of turning stiffly, and `scale` keys give squash and stretch; with glowing spots exported as
   emissive: [`examples/glow_mushroom_log`](examples/glow_mushroom_log/README.md). A looping spin clip
   with a real purple light bound to a moving bone: [`examples/crystal_altar`](examples/crystal_altar/README.md).
+  A tree taller than the player with a wind idle and one light on every glowing apple:
+  [`examples/apple_tree`](examples/apple_tree/README.md).
 
 ## Supported agents
 
