@@ -88,3 +88,6 @@ Or use `scripts/blender/render_preview.py --with-ped`, which does this for you.
 - Look up shader nodes by type, not by name (names are localized).
 - `material.diffuse_color` only affects the viewport; set colours on shader node inputs.
 - Operator names change between Blender versions (e.g. OBJ import/export); check the installed version.
+- Auto Smooth was removed in 4.1: use `mesh.set_sharp_from_angle(angle)` plus smooth faces. Bevel
+  weights and sharp edges are edge attributes (`bevel_weight_edge`, `sharp_edge`). Details and
+  hard-surface helpers: `hard-surface.md`.

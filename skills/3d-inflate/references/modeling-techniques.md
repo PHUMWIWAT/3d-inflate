@@ -28,6 +28,11 @@ What is the input?
 │   (table, chair, lantern, barrel, crate, fence, street light)
 │        └─► Procedural: Sand3D or Blender Python, component-based
 │
+├── Weapon, tool or machined prop
+│   (knife, hammer, wrench, crowbar, pistol, rifle, axe, flashlight)
+│        └─► Hard surface: side-view outlines → extrude / blade / lathe → boolean
+│            → chamfer + weighted normals (`hard-surface.md`, `scripts/blender/hardsurface.py`)
+│
 ├── Organic object (tree, plant, rock)
 │        └─► Sand3D organic / procedural, leaves as inflated alpha cards
 │

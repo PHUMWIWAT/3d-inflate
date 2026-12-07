@@ -34,6 +34,8 @@ If something is missing, say what is missing and stop at the last step you can f
    - Flat or front-readable object (sign, logo, sticker, icon, 2D art) → Inflate / Extrusion
    - Soft, rounded object (plush, food, pillow, cartoon) → Inflate
    - Object made of geometric parts (furniture, lamp, barrel, fence) → Procedural (Sand3D or bpy)
+   - Weapon, tool or other machined prop (knife, hammer, wrench, pistol, axe, flashlight) → Hard surface:
+     side-view outlines + `scripts/blender/hardsurface.py`, never Inflate (`references/hard-surface.md`)
    - Complex 3D object with one image and no procedural route → Image-to-3D, then heavy cleanup
    - Mixed objects → combine (e.g. pole = procedural, sign face = inflate)
 3. **Build** the mesh as separate, named parts (see Separate Parts below; Inflate: `references/inflate-workflow.md`; procedural: `references/sand3d/overview.md`,
@@ -245,6 +247,7 @@ Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollum
 | `references/sand3d/api-usage.md` | Writing Sand3D code: real names, keywords, material presets |
 | `references/sand3d/examples/README.md` | Finding a real program to adapt |
 | `references/blender-python.md` | Writing or running Blender scripts |
+| `references/hard-surface.md` | Weapons, tools, machined props; Blender 4.1+/5.x normals, bevel and boolean API |
 | `references/low-poly-standards.md` | Triangle count, LODs, topology |
 | `references/texture-materials.md` | UVs, texture size and format, shaders |
 | `references/pbr-ambientcg.md` | Adding CC0 PBR materials (ambientCG) to parts of a model |
