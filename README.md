@@ -8,6 +8,29 @@ to the edge, and mirror the back to get a closed, textured, low-poly mesh. The s
 procedural modeling (Sand3D / Blender Python) and image-to-3D, followed by Blender optimization and
 a Sollumz export to `.ydr` / `.ytyp`.
 
+## Gallery
+
+Animated examples, each exported to FiveM. Click a name for the full steps.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="examples/glow_mushroom_log/README.md"><img src="examples/glow_mushroom_log/preview/mushroom_boop.gif" width="240" alt="Glowing mushroom log: soft squash and stretch"></a>
+    </td>
+    <td align="center" width="33%">
+      <a href="examples/crystal_altar/README.md"><img src="examples/crystal_altar/preview/altar_spin.gif" width="240" alt="Crystal altar: looping spin with a purple light"></a>
+    </td>
+    <td align="center" width="33%">
+      <a href="examples/apple_tree/README.md"><img src="examples/apple_tree/preview/tree_idle.gif" width="240" alt="Apple tree: wind idle with glowing apples"></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><a href="examples/glow_mushroom_log/README.md"><b>Glowing mushroom log</b></a><br><sub>Soft bend, squash and stretch, emissive spots</sub></td>
+    <td align="center"><a href="examples/crystal_altar/README.md"><b>Crystal altar</b></a><br><sub>Looping spin, purple light on a moving bone</sub></td>
+    <td align="center"><a href="examples/apple_tree/README.md"><b>Apple tree</b></a><br><sub>Wind idle, one light per glowing apple</sub></td>
+  </tr>
+</table>
+
 ## Features
 
 - **PNG → 3D mesh** (`inflate_from_png.py`): holes, islands, several pieces, text, images without alpha,
