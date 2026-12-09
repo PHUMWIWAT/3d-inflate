@@ -250,8 +250,9 @@ Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollum
   Must end with `RESULT: OK`. The in-game test (`/spawnprop bear_plush`) is the user's to run.
   Steps: `workflows/fivem-export.md`. Flags and details: `references/fivem-assets.md`.
 - FiveM add-on weapon (a new `WEAPON_*` the player can equip): model in the weapon pose (origin at
-  the grip, +X forward) → the YDR export above with `--out` → `scripts/export/fivem_addon_weapon.py`
-  with a weapon meta template folder the user supplies. Melee only so far; guns need bones.
+  the grip, head along +Z: `scripts/blender/weapon_pose.py`) → the YDR export above with `--out`
+  and `--weapon-skeleton` → `scripts/export/fivem_addon_weapon.py`
+  with a weapon meta template folder the user supplies. Melee only so far; guns need more bones.
   Details: `references/fivem-weapons.md`.
 - RedM: Sollumz_RDR is still being evaluated. GTA V files do not work in RedM as is.
   Say clearly what is unverified. Details: `references/redm-assets.md`.

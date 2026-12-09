@@ -26,7 +26,7 @@ it does steps 1-3, splits into groups and writes one GLB per group, untouched ot
 texture, scale kept, origin at each group's bottom centre). Then clean each file with its own
 real size:
 
-    blender -b -P scripts/blender/image_to_3d_cleanup.py -- --input sheet.glb --rotate-z -90 \
+    blender -b -P scripts/blender/image_to_3d_cleanup.py -- --input sheet.glb --rotate-z -90 \\
         --extract-groups out/pieces --name weapon
 
     blender -b -P scripts/blender/image_to_3d_cleanup.py -- --input raw.glb --output prop.glb \\

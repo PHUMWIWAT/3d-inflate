@@ -15,6 +15,11 @@ tests/out/
 /input/
 /in/
 
+# .blend files stay local (private weapon templates and work files); only these two are shipped
+*.blend
+!docs/model-person.blend
+!skills/3d-inflate/references/scale/player_ped_ref.blend
+
 # Blender backups and autosaves
 *.blend1
 *.blend2

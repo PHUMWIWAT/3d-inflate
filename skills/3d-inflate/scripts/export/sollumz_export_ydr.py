@@ -27,6 +27,11 @@ Light: --light point|spot embeds a real Sollumz light that lights up the surroun
 shader only brightens its own surface), placed at the glowing faces and coloured like them, with a
 corona halo (--corona). See sollumz_lights.py and docs/11, A7.
 
+Weapon: --weapon-skeleton gives the drawable the GTA melee weapon skeleton (Gun_Root, Gun_GripR,
+Gun_Main_Bone, the same bones, tags and flags as working add-on weapons) with the whole mesh
+weighted to Gun_Main_Bone. The model must be in the weapon pose (scripts/blender/weapon_pose.py:
+origin at the grip, head along +Z). See references/fivem-weapons.md.
+
 Exit code: 0 = exported and verified, 1 = exported with problems (see output), 2 = error.
 The Blender user preferences are never saved.
 """
@@ -42,6 +47,7 @@ import time
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dds import write_bc1_dds  # noqa: E402
@@ -54,6 +60,12 @@ TEMPLATE_TEST = os.path.join(os.path.dirname(TEMPLATE_MANIFEST), "client_spawn_t
 # opaque (bucket 0) emissive shaders only: the texture is BC1 (no alpha), see docs/11 A3 and A8
 EMISSIVE_SHADERS = {"emissive": "emissive.sps", "emissivestrong": "emissivestrong.sps",
                     "emissivenight": "emissivenight.sps"}
+# GTA melee weapon skeleton, as in working add-on weapon .ydr files:
+# name, parent, head, tail, bone tag (hash the game looks bones up by)
+WEAPON_BONES = (("Gun_Root", None, (0.0, 0.0, 0.0), (0.0, 0.05, 0.0), 0),
+                ("Gun_GripR", "Gun_Root", (-0.0456, 0.002, 0.0123), (-0.0535, 0.0137, 0.0602), 18308),
+                ("Gun_Main_Bone", "Gun_GripR", (0.0, 0.0, 0.0), (0.0, 0.05, 0.0), 3360))
+WEAPON_BONE_FLAGS = ("RotX", "RotY", "RotZ", "TransX", "TransY", "TransZ")
 
 
 def fail(msg, code=2):
@@ -96,6 +108,9 @@ def parse_args():
     p.add_argument("--bumpiness", type=float, help="normal map strength in game (shader default 1)")
     p.add_argument("--texture-size", type=int, default=1024, help="max texture side")
     p.add_argument("--keep-blend", help="save the prepared scene to this .blend (debugging)")
+    p.add_argument("--weapon-skeleton", action="store_true",
+                   help="add the melee weapon skeleton (Gun_Root, Gun_GripR, Gun_Main_Bone) for an "
+                        "add-on weapon; the model must be in the weapon pose (weapon_pose.py)")
     lights.add_args(p)
     a = p.parse_args(argv)
     lights.validate(p, a)
@@ -472,6 +487,59 @@ def make_drawable(ob, collision):
     return drawable
 
 
+def make_weapon_drawable(ob, name, collision):
+    """Armature drawable with the melee weapon skeleton; the mesh becomes its model, weighted 100 %
+    to Gun_Main_Bone, and a copy of it the embedded collision (as make_drawable does)."""
+    ST = sys.modules[SOLLUMZ + ".sollumz_properties"].SollumType
+    dh = sys.modules[SOLLUMZ + ".tools.drawablehelper"]
+    arm = bpy.data.objects.new(name, bpy.data.armatures.new(name))
+    bpy.context.collection.objects.link(arm)
+    bpy.ops.object.select_all(action="DESELECT")
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    for bname, parent, head, tail, _ in WEAPON_BONES:
+        eb = arm.data.edit_bones.new(bname)
+        eb.head, eb.tail = head, tail
+        if parent:
+            eb.parent = arm.data.edit_bones[parent]
+            eb.use_connect = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for bname, _, _, _, tag in WEAPON_BONES:
+        bp = arm.data.bones[bname].bone_properties
+        bp.tag = tag
+        bp.flags.clear()
+        for f in WEAPON_BONE_FLAGS:
+            bp.flags.add().name = f
+    arm.sollum_type = ST.DRAWABLE
+
+    ob.vertex_groups.clear()
+    for bname, *_ in WEAPON_BONES:  # every bone has a group, as in the game's weapons
+        ob.vertex_groups.new(name=bname)
+    ob.vertex_groups["Gun_Main_Bone"].add(range(len(ob.data.vertices)), 1.0, "REPLACE")
+    mod = ob.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    mw = ob.matrix_world.copy()
+    ob.parent = arm
+    ob.matrix_parent_inverse = Matrix.Identity(4)
+    ob.matrix_world = mw
+    dh.convert_obj_to_model(ob)
+    ob.name = f"{name}.model"
+    if collision == "mesh":
+        bh = sys.modules[SOLLUMZ + ".tools.boundhelper"]
+        dup = sys.modules[SOLLUMZ + ".tools.blenderhelper"].duplicate_object(ob)
+        for m in list(dup.modifiers):
+            dup.modifiers.remove(m)
+        dup.vertex_groups.clear()
+        dup.parent = None
+        dup.matrix_world = mw
+        comp = bh.convert_obj_to_composite(dup, ST.BOUND_GEOMETRYBVH,
+                                           bpy.context.scene.sz_default_flag_preset_name)
+        comp.parent = arm
+        comp.name = f"{name}.col"
+    return arm
+
+
 def make_ytyp(drawable, ytyp_name, lod_dist):
     scn = bpy.context.scene
     bpy.ops.sollumz.createytyp()
@@ -577,7 +645,11 @@ def main():
         notes = (light_plan["notes"] if light_plan else []) + prepare_materials(ob, a.name, work, max_side, a.emissive, a.emissive_shader,
                                   a.emissive_strength, a.normal_maps, a.spec, a.bumpiness, expected)
         fix_mesh_attributes(ob)
-        drawable = make_drawable(ob, a.collision)
+        if a.weapon_skeleton:
+            drawable = make_weapon_drawable(ob, a.name, a.collision)
+            notes.append("skeleton: Gun_Root, Gun_GripR, Gun_Main_Bone (mesh weighted to Gun_Main_Bone)")
+        else:
+            drawable = make_drawable(ob, a.collision)
         drawable.name = a.name
         if a.collision == "mesh":
             n = set_collision_material(drawable, a.collision_material)
@@ -610,6 +682,14 @@ def main():
         lights_back = []
         if os.path.isfile(ydr):
             ok, tris_back, bounds, textured, shaders, samplers = read_back(ydr)
+            if a.weapon_skeleton:
+                got = {b.name: b.bone_properties.tag for o in bpy.data.objects if o.type == "ARMATURE"
+                       for b in o.data.bones}
+                want = {n: t for n, _, _, _, t in WEAPON_BONES}
+                if got != want:
+                    problems.append(f"read-back skeleton {got} differs from {want}")
+                else:
+                    notes.append("read-back skeleton: ok (3 bones, tags 0 / 18308 / 3360)")
             lights_back = lights.read_back()
             if a.light != "none" and not lights_back:
                 problems.append("no light found in the read-back .ydr")

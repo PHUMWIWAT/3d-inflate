@@ -41,32 +41,52 @@ in shape and size:
 
 ## Model: the weapon pose
 
-Melee templates have empty `<AttachPoints />` and no bones, so a melee weapon is a plain
-drawable. Build it in this pose:
+The pose below is measured from working add-on melee weapons (bat-, hammer-, knife- and
+machete-type weapons that hold correctly in game, built in Sollumz). All of them share it:
 
-- **Origin at the grip point**, the centre of where the right hand closes. The game puts the
-  model's origin in the hand.
-- **+X forward**: from the hand towards the head or tip.
-- **Working side towards -Z**: the knife's edge and the hammer's striking face point down.
-- Metres, real size, Z up.
+- **Head or tip along +Z**: the handle runs below the origin, the head above it. Metres, real size.
+- **Wide side along X**: a blade's width, an axe bit or a hammer head spreads along X; the flat
+  faces look along Y.
+- **Origin at the grip**, on the handle about 0.1-0.2 m above the butt. The handle's axis sits at
+  x = 0, y = +0.023 m (not at y = 0).
+- **Skeleton**: an armature drawable with three bones, the whole mesh weighted to
+  `Gun_Main_Bone`:
 
-`examples/hand_tools/build_hand_tools.py` writes `<tool>_weapon.glb` in this pose
-(`POSE` = per-tool rotation). For any model that stands upright (an image-to-3D weapon after
-`image_to_3d_cleanup.py`, a prop GLB), `scripts/blender/weapon_pose.py` does it:
+| Bone | Parent | Head | Tail | Tag |
+|------|--------|------|------|-----|
+| `Gun_Root` | none | (0, 0, 0) | (0, 0.05, 0) | 0 |
+| `Gun_GripR` | `Gun_Root` | (-0.0456, 0.002, 0.0123) | (-0.0535, 0.0137, 0.0602) | 18308 |
+| `Gun_Main_Bone` | `Gun_GripR` | (0, 0, 0) | (0, 0.05, 0) | 3360 |
+
+Each bone has the flags RotX, RotY, RotZ, TransX, TransY, TransZ. `sollumz_export_ydr.py
+--weapon-skeleton` builds exactly this and checks it in the read-back.
+
+An earlier version of this skill put the head along +X with no skeleton. In game, a spear built
+that way sat across the body, pointing forward and down. Do not use it.
+
+`scripts/blender/weapon_pose.py` moves an upright model (an image-to-3D weapon after
+`image_to_3d_cleanup.py`, any prop GLB) into this pose:
 
 ```bash
-blender -b -P scripts/blender/weapon_pose.py -- --input out/sword.glb --output out/sword_weapon.glb     --grip 0.88 --head down --edge none     # axe with its bit on -X: --edge=-x (with "=")
+blender -b -P scripts/blender/weapon_pose.py -- --input out/sword.glb --output out/sword_weapon.glb \
+    --grip 0.92 --head down --edge none     # axe with its bit on -X: --edge=-x (with "=")
 ```
 
-`--grip` is the height above the lowest point where the hand closes (the middle of the handle,
-or nearer the pommel on a long weapon); the script finds the handle's centre at that height.
-`--head` says whether the head points up or down in the input; `--edge` names the input axis the
-working side faces (it ends at -Z), `none` for symmetric weapons (a blade's wide axis becomes Z,
-so its edges point up and down). To find the grip, print the width per height band: the handle
-is the long narrow run, a guard or head is where the width jumps. **This pose has not been tested in game.** The game's own models
-are inside encrypted RPF archives and could not be read here. If the weapon sits wrong in the
-hand, rotate the model (for example `Matrix.Rotation(pi, 4, "X")` for an upside-down weapon) and
-re-export. The metas do not need to change.
+- `--grip`: height above the lowest point where the hand closes. Use the middle of the handle,
+  about 0.1-0.2 m from the butt; on a spear or pole, about 0.3 m. The script finds the handle's
+  centre at that height and puts it at (0, 0.023, 0).
+- `--head`: whether the head points up or down in the input.
+- `--edge`: the input axis the working side faces; it ends at `--edge-to` (+x by default).
+  `none` = symmetric: the wider axis at the head becomes X.
+- To find the grip, print the width per height band: the handle is the long narrow run, a guard
+  or head is where the width jumps.
+
+Checked by rendering six posed weapons over working weapons and their reference ped hand: the
+hand closes on the handle and the axes match. **Not yet confirmed in game.** If a weapon still
+sits wrong, change `--grip` or `--edge-to` and re-export; the metas stay the same.
+
+`examples/hand_tools/build_hand_tools.py` still writes the old +X pose in `<tool>_weapon.glb`.
+Run those GLBs through `weapon_pose.py` before exporting them as weapons.
 
 Guns are more work: the revolver template refers to bones (`gun_root`, `gun_gripr`, `WAPClip`,
 `gun_cylinder`), and muzzle flash and bullets need a muzzle bone. That needs a Sollumz skeleton.
@@ -75,9 +95,10 @@ It is **not covered yet**. Do not ship a gun as a plain drawable and call it don
 ## Steps
 
 ```bash
-# 1. model in the weapon pose -> YDR (the .ytyp it also writes is not used by weapons)
+# 1. model in the weapon pose -> YDR with the weapon skeleton (the .ytyp it also writes is not
+#    used by weapons)
 blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/hammer_weapon.glb \
-    --name w_me_clawhammer --out out/weapons
+    --name w_me_clawhammer --out out/weapons --weapon-skeleton
 # 2. resource from the template
 python scripts/export/fivem_addon_weapon.py --template <templates>/WEAPON_HAMMER \
     --name WEAPON_CLAWHAMMER --model w_me_clawhammer --ydr out/weapons/w_me_clawhammer.ydr \

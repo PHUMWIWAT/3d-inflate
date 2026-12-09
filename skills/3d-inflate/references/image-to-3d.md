@@ -50,7 +50,8 @@ mace. Files are numbered left to right as seen from the front, each with its ori
 bottom centre, original texture and scale kept:
 
 ```bash
-blender -b -P scripts/blender/image_to_3d_cleanup.py -- --input out/raw.glb --rotate-z -90     --extract-groups out/pieces --name weapon
+blender -b -P scripts/blender/image_to_3d_cleanup.py -- --input out/raw.glb --rotate-z -90 \
+    --extract-groups out/pieces --name weapon
 ```
 
 Look at the printed sizes (or render the pieces) to tell which file is which, then clean each one
@@ -146,6 +147,7 @@ the report. If it must move:
   `sollumz_export_ydr.py` with read-back OK; and on synthetic meshes (`tests/run_image_to_3d_tests.py`).
   Not yet on Hunyuan3D, Rodin or Meshy output, and not spawn-tested in game.
 - Weapons made this way are props (`.ydr`) until posed: `scripts/blender/weapon_pose.py` puts the
-  origin at the grip (+X to the head, edge to -Z), then `fivem_addon_weapon.py` builds the add-on
+  origin at the grip (head along +Z, wide side along X), `sollumz_export_ydr.py
+  --weapon-skeleton` adds the weapon bones, then `fivem_addon_weapon.py` builds the add-on
   weapon (`fivem-weapons.md`). The Tripo weapon sheet went this way into six add-on weapon
   resources (BAT, NIGHTSTICK, DAGGER, MACHETE, BATTLEAXE, POOLCUE templates); not tested in game.

@@ -33,8 +33,9 @@ offset to attach the prop to the right-hand bone (57005). That offset is not tes
 
 ## As add-on weapons
 
-The build also writes `<tool>_weapon.glb` in the weapon pose (origin at the grip, +X forward,
-edge or face towards -Z). The knife, hammer and wrench were turned into add-on weapon resources
+The build also writes `<tool>_weapon.glb` in an older weapon pose (origin at the grip, +X forward,
+edge or face towards -Z) that turned out wrong in game; run it through `weapon_pose.py` and
+export with `--weapon-skeleton` (see `references/fivem-weapons.md`). The knife, hammer and wrench were turned into add-on weapon resources
 with the KNIFE, HAMMER and WRENCH templates. The YDR export and meta generation passed and all
 metas parse as XML. They are not tested in game. Steps: `skills/3d-inflate/references/fivem-weapons.md`.
 
