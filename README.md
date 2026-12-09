@@ -64,6 +64,11 @@ Animated examples, each exported to FiveM. Click a name for the full steps, or o
   as a Sand3D program of named components, turn its colours into one palette texture, keep glowing
   parts for the emissive shader and a real light, and export. Example:
   [`examples/sand3d_lantern`](examples/sand3d_lantern/README.md).
+- **Image-to-3D for reference likeness** (`image_to_3d_cleanup.py` + `references/image-to-3d.md`): when a
+  model must look like its reference image (character, creature, statue, sculpted prop), generate it
+  with an AI service (MCP for Blender `generate_3d`, or any service's GLB), then size it in metres,
+  put the origin at the bottom centre, decimate to a triangle budget and rebake the colour and a
+  normal map from the dense mesh onto clean UVs. `--remesh` makes a broken shell watertight first.
 
 ## Supported agents
 
@@ -154,6 +159,7 @@ docs/                        Design docs, architecture and roadmap (not installe
 ```bash
 python tests/make_test_images.py     # writes tests/images/*.png
 python tests/run_inflate_tests.py    # inflates every image and runs check_mesh.py on each
+python tests/run_image_to_3d_tests.py  # cleans up a fake generated model three ways (needs Blender)
 ```
 
 Output goes to `tests/out/` (git-ignored).

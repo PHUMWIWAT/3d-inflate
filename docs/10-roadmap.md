@@ -54,8 +54,12 @@
 - Not done: spawn test of the lantern on a real server
 
 ## Phase 5 — Image-to-3D (optional)
-- [ ] Pick an API, write `scripts/generation/image_to_3d_api.py`
-- [ ] `workflows/mesh-optimization.md` (decimate, retopo, bake)
+- [x] Generation through MCP for Blender `generate_3d` (Tripo, Hunyuan3D, Hyper3D Rodin, Meshy) or
+      any service's GLB, instead of a separate API client
+- [x] `scripts/blender/image_to_3d_cleanup.py`: join, weld, size, origin, decimate, voxel remesh,
+      rebake colour + normal map, split loose pieces; tested through `sollumz_export_ydr.py`
+- [x] `references/image-to-3d.md` (replaces the planned `workflows/mesh-optimization.md`)
+- [ ] Test on real output from each provider and add an example to the gallery
 
 ## Phase 6 — RedM
 - [ ] Study Sollumz_RDR: status, Blender version, exportable formats

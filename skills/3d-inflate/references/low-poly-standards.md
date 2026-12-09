@@ -41,4 +41,5 @@ LODs (when made): LOD1 ≈ 50%, LOD2 ≈ 25%, Very Low ≈ 10% of LOD0.
 - Inflate: fewer edge points and a larger interior max area first; decimate last.
 - Procedural: lower segment counts on cylinders, spheres and revolves.
 - Decimate (Collapse) with boundary/outline vertices protected; check the silhouette after.
-- Image-to-3D output: retopology or decimate, then rebake the texture.
+- Image-to-3D output: `scripts/blender/image_to_3d_cleanup.py --max-tris N --rebake` (decimate, new
+  UVs, colour + normal map baked from the dense mesh; `image-to-3d.md`).

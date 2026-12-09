@@ -37,10 +37,13 @@ If something is missing, say what is missing and stop at the last step you can f
    - Object made of geometric parts (furniture, lamp, barrel, fence) → Procedural (Sand3D or bpy)
    - Weapon, tool or other machined prop (knife, hammer, wrench, pistol, axe, flashlight) → Hard surface:
      side-view outlines + `scripts/blender/hardsurface.py`, never Inflate (`references/hard-surface.md`)
-   - Complex 3D object with one image and no procedural route → Image-to-3D, then heavy cleanup
+   - Complex 3D object with one image and no procedural route (character, creature, statue, sculpted
+     prop), or the user wants it to look like the reference rather than a stylised low-poly version →
+     Image-to-3D (MCP for Blender `generate_3d` or a service's GLB), then
+     `scripts/blender/image_to_3d_cleanup.py` (`references/image-to-3d.md`)
    - Mixed objects → combine (e.g. pole = procedural, sign face = inflate)
 3. **Build** the mesh as separate, named parts (see Separate Parts below; Inflate: `references/inflate-workflow.md`; procedural: `references/sand3d/overview.md`,
-   `references/blender-python.md`).
+   `references/blender-python.md`; image-to-3D: `references/image-to-3d.md`, one fused mesh unless split).
 4. **Inspect** before optimizing — render previews with the life-size player beside the prop:
    ```bash
    blender -b -P scripts/blender/render_preview.py -- --input out/model.glb --out out/preview/ --with-ped
