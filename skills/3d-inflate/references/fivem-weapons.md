@@ -33,6 +33,8 @@ in shape and size:
 | Machete, cleaver | `WEAPON_MACHETE` |
 | Bat, pipe, crowbar, long club | `WEAPON_BAT`, `WEAPON_GOLFCLUB`, `WEAPON_NIGHTSTICK` |
 | Two-handed axe, long pole | `WEAPON_BATTLEAXE`, `WEAPON_POOLCUE` |
+| Sword, long blade | `WEAPON_MACHETE` (one-handed slash) |
+| Mace, heavy club | `WEAPON_BAT` (two-handed), `WEAPON_NIGHTSTICK` (one-handed) |
 | Bottle or glass | `WEAPON_BOTTLE` |
 | Pistol or revolver | `WEAPON_REVOLVER` (needs bones, see below) |
 | Throwable | `WEAPON_ACIDPACKAGE` |
@@ -49,7 +51,19 @@ drawable. Build it in this pose:
 - Metres, real size, Z up.
 
 `examples/hand_tools/build_hand_tools.py` writes `<tool>_weapon.glb` in this pose
-(`POSE` = per-tool rotation). **This pose has not been tested in game.** The game's own models
+(`POSE` = per-tool rotation). For any model that stands upright (an image-to-3D weapon after
+`image_to_3d_cleanup.py`, a prop GLB), `scripts/blender/weapon_pose.py` does it:
+
+```bash
+blender -b -P scripts/blender/weapon_pose.py -- --input out/sword.glb --output out/sword_weapon.glb     --grip 0.88 --head down --edge none     # axe with its bit on -X: --edge=-x (with "=")
+```
+
+`--grip` is the height above the lowest point where the hand closes (the middle of the handle,
+or nearer the pommel on a long weapon); the script finds the handle's centre at that height.
+`--head` says whether the head points up or down in the input; `--edge` names the input axis the
+working side faces (it ends at -Z), `none` for symmetric weapons (a blade's wide axis becomes Z,
+so its edges point up and down). To find the grip, print the width per height band: the handle
+is the long narrow run, a guard or head is where the width jumps. **This pose has not been tested in game.** The game's own models
 are inside encrypted RPF archives and could not be read here. If the weapon sits wrong in the
 hand, rotate the model (for example `Matrix.Rotation(pi, 4, "X")` for an upside-down weapon) and
 re-export. The metas do not need to change.

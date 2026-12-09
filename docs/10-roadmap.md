@@ -61,7 +61,9 @@
 - [x] Hole repair (fins, flaps, bow-tie rims, caps) and sheet splitting (`--split groups`,
       `--extract-groups`), from a real Tripo weapon sheet: six weapons pass check_mesh and export
 - [x] `references/image-to-3d.md` (replaces the planned `workflows/mesh-optimization.md`)
-- [ ] Test on Hunyuan3D, Rodin and Meshy output; spawn test in game; add an example to the gallery
+- [x] `scripts/blender/weapon_pose.py`: upright model -> melee weapon pose (grip origin, +X head,
+      edge -Z); the six Tripo weapons built as add-on weapon resources
+- [ ] Test on Hunyuan3D, Rodin and Meshy output; spawn and hold test in game; add an example to the gallery
 
 ## Phase 6 — RedM
 - [ ] Study Sollumz_RDR: status, Blender version, exportable formats

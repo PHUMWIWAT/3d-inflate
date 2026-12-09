@@ -145,5 +145,7 @@ the report. If it must move:
   groups, each rebaked to 1.5-3k tris, all passing `check_mesh.py` and exported through
   `sollumz_export_ydr.py` with read-back OK; and on synthetic meshes (`tests/run_image_to_3d_tests.py`).
   Not yet on Hunyuan3D, Rodin or Meshy output, and not spawn-tested in game.
-- Weapons made this way are props (`.ydr`). An add-on weapon that a ped can hold needs a grip
-  origin and weapon metadata: `fivem-weapons.md`.
+- Weapons made this way are props (`.ydr`) until posed: `scripts/blender/weapon_pose.py` puts the
+  origin at the grip (+X to the head, edge to -Z), then `fivem_addon_weapon.py` builds the add-on
+  weapon (`fivem-weapons.md`). The Tripo weapon sheet went this way into six add-on weapon
+  resources (BAT, NIGHTSTICK, DAGGER, MACHETE, BATTLEAXE, POOLCUE templates); not tested in game.

@@ -71,7 +71,9 @@ Animated examples, each exported to FiveM. Click a name for the full steps, or o
   normal map from the dense mesh onto clean UVs. Small holes, fins and bow-tie rims that generated
   shells come with are closed without a remesh (`--remesh` is there for badly broken ones), and a
   sheet of several objects is cut into one GLB per object (`--extract-groups`). Tested on a real
-  Tripo weapon sheet: six weapons, each 1.5-3k tris, exported to FiveM.
+  Tripo weapon sheet: six weapons, each 1.5-3k tris, exported to FiveM. `weapon_pose.py` then
+  moves an upright weapon to the grip-origin pose that `fivem_addon_weapon.py` turns into an
+  add-on weapon a ped can hold.
 
 ## Supported agents
 
