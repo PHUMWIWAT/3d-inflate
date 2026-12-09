@@ -6,6 +6,7 @@ for the full steps, the build script and the export commands.
 - [Animated props](#animated-props): [Glowing mushroom log](#glowing-mushroom-log) ·
   [Crystal altar](#crystal-altar) · [Apple tree](#apple-tree) · [Treasure chest](#treasure-chest)
 - [Static props](#static-props): [Brewing station](#brewing-station) · [Hand tools and weapons](#hand-tools-and-weapons)
+- [Particle effects](#particle-effects): [Brewing station steam](#brewing-station-steam)
 
 [← Back to README](README.md)
 
@@ -138,6 +139,22 @@ a combination wrench (booleans for the ring and open ends) and a generic, unbran
     <td align="center"><img src="examples/hand_tools/preview/top.png" width="300" alt="Top view"><br><sub>Top</sub></td>
   </tr>
 </table>
+
+---
+
+## Particle effects
+
+### Brewing station steam
+
+<a href="examples/brewing_station/README.md#steam-particle-effects"><img src="examples/brewing_station/preview/ptfx_steam.gif" width="420" alt="Brewing station with steam rising from the cauldron and the retort flask"></a>
+
+Steam over the cauldron and a thin wisp from the retort flask. Two `ptfx_*` attach points are placed
+from the model itself (the brew surface and the flask mouth). A generated FiveM resource plays the game's
+`core/ent_amb_steam` there on every brewing station near the player. The GIF is a Blender particle
+preview of the placement; the in-game steam is GTA V's own effect.
+
+**2 attach points · game effect `core/ent_amb_steam` · no `.ypt` needed** —
+[steps](examples/brewing_station/README.md#steam-particle-effects) · [how it works](docs/15-particles-ptfx-catalyst-fivem.md)
 
 ---
 

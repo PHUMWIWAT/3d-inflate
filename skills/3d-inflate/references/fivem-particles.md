@@ -114,6 +114,13 @@ python scripts/export/fivem_ptfx_resource.py --resource out/my_fx \
 `/ptfx_debug` (pink markers at attach points), `/ptfx <dict> <effect>` (try an effect in front of
 you), `/ptfx_hand <dict> <effect>`, `/ptfx_list`, `/ptfx_stop`.
 
+## Worked example
+
+`examples/brewing_station/` in the repo: `add_ptfx_points.py` places two steam points from the model
+(material and part positions), the export and resource commands are in its README, and
+`render_ptfx_preview.py` + `make_gif.py` make a Blender particle preview GIF of the placement (Cycles:
+Eevee does not give particle age to materials). Always call such a GIF a preview, not the game effect.
+
 ## Rules
 
 - Never claim an effect looks right: nobody saw it in game. Report what was generated and verified

@@ -49,6 +49,46 @@ on `default.sps` (64x64), planks and metal go on `normal_spec.sps` with diffuse 
 normal and spec maps, each 1024x1024 BC1; the read-back shows `BumpSampler`, `DiffuseSampler`
 and `SpecSampler`. Materials: Planks 037 A and Metal 064 from ambientCG.com, CC0 1.0.
 
+## Steam (particle effects)
+
+Two particle attach points: steam over the cauldron and a thin wisp from the retort flask. They use
+the game's own effect `core/ent_amb_steam`, so the resource works without making a `.ypt` in Catalyst.
+
+![steam preview](preview/ptfx_steam.gif)
+
+The GIF is a **Blender preview** (Cycles particles standing in for the steam) that shows where and
+how big the effect sits. In game the steam is GTA V's `ent_amb_steam`, which looks different.
+
+| Point | Position (m) | Effect | Scale |
+|---|---|---|---|
+| `cauldron_steam` | top of the green brew (-0.01, 0.14, 1.26) | `core/ent_amb_steam` | 0.35 |
+| `flask_wisp` | mouth of the retort flask (-0.38, 0.00, 1.21) | `core/ent_amb_steam` | 0.12 |
+
+Points are read from the model (`brew_green` faces, `retort_flask` part), so they follow a rebuild.
+The points as JSON: [`brewing_station.ptfx.json`](brewing_station.ptfx.json).
+
+```bash
+blender -b -P examples/brewing_station/add_ptfx_points.py -- out/brewing_station
+blender -b -P skills/3d-inflate/scripts/export/sollumz_export_ydr.py -- --input out/brewing_station/brewing_station_ptfx.glb \
+    --name brewing_station --resource out/brewing_props --collision-material WOOD_SOLID_MEDIUM \
+    --emissive candle_flame,brew_green --test-command
+python skills/3d-inflate/scripts/export/fivem_ptfx_resource.py --resource out/brewing_fx \
+    --points out/brewing_props/ptfx --depends brewing_props --test-command
+# preview GIF (optional)
+blender -b -P examples/brewing_station/render_ptfx_preview.py -- \
+    --input out/brewing_station/brewing_station_ptfx.glb --out out/brewing_station/ptfx_frames
+python examples/brewing_station/make_gif.py out/brewing_station/ptfx_frames examples/brewing_station/preview/ptfx_steam.gif
+```
+
+Both exports end with `RESULT: OK` (the prop still reads back with 4,408 tris; the points are not
+part of the mesh). The effect name `ent_amb_steam` is in the `core` dictionary according to a public
+dump of GTA V's particle names.
+
+In game (not tested yet): `ensure brewing_props`, `ensure brewing_fx`, `/spawnprop brewing_station`,
+then `/ptfx_debug` shows pink markers at the two points. If the steam is too big or too small, change
+`scale` in `out/brewing_fx/config.lua`. For a custom steam made in Catalyst, set `dict` and `effect`
+on the points and add `--ypt` to the resource command.
+
 ## Parts and pivots
 
 - `table_top` (root, bottom centre of the set), `table_leg_fl/fr/bl/br` (pivot at the top joint),

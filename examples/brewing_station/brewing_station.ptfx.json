@@ -1,0 +1,43 @@
+{
+  "format": "3d-inflate-ptfx/1",
+  "model": "brewing_station",
+  "target": "object",
+  "attachments": [
+    {
+      "label": "cauldron_steam",
+      "dict": "core",
+      "effect": "ent_amb_steam",
+      "offset": [
+        -0.0088,
+        0.1418,
+        1.2591
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 0.35,
+      "loop": true,
+      "range": 40.0
+    },
+    {
+      "label": "flask_wisp",
+      "dict": "core",
+      "effect": "ent_amb_steam",
+      "offset": [
+        -0.38,
+        0.0003,
+        1.2141
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 0.12,
+      "loop": true,
+      "range": 25.0
+    }
+  ]
+}
