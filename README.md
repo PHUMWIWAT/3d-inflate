@@ -172,3 +172,7 @@ are derived from the Sand3D datasets by Sandflow
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Objaverse, CAD and Articraft programs adapt
 third-party objects (CC BY 4.0, CC0 or Apache-2.0); each example keeps a header naming its source asset,
 the original author and licence. [sand3d](https://github.com/Sandflow-ai/sand3d) is Apache-2.0.
+
+## Support
+
+Support my open-source work: https://github.com/sponsors/PHUMWIWAT
