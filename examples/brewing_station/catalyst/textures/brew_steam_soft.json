@@ -1,0 +1,11 @@
+{
+  "name": "brew_steam_soft",
+  "format": "BC3",
+  "additive": false,
+  "kind": "soft",
+  "width": 128,
+  "height": 128,
+  "dds": "brew_steam_soft.dds",
+  "png": "brew_steam_soft.png",
+  "mips": 6
+}

@@ -101,9 +101,11 @@ Trying other looks on the spot (live, until the resource restarts; `/ptfx_list` 
 ```
 
 All five names are in `core` according to the public dump; how each looks is untested. Put the one you
-like into `dict`/`effect`/`scale` in `out/brewing_fx/config.lua` (or on the points, and rebuild). For a
-steam that really looks like the GIF, build it in Catalyst, set `dict` and `effect` on the points and
-add `--ypt` to the resource command.
+like into `dict`/`effect`/`scale` in `out/brewing_fx/config.lua` (or on the points, and rebuild).
+
+For a steam that really looks like the GIF, build it in Catalyst: the kit in
+[`catalyst/`](catalyst/README.md) has the steam textures, the names, a node-by-node recipe and the resource
+command (`--ypt` plus `--override cauldron_steam=brew_fx/brew_cauldron_steam`).
 
 ## Parts and pivots
 

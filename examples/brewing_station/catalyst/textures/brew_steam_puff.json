@@ -1,0 +1,11 @@
+{
+  "name": "brew_steam_puff",
+  "format": "BC3",
+  "additive": false,
+  "kind": "smoke",
+  "width": 256,
+  "height": 256,
+  "dds": "brew_steam_puff.dds",
+  "png": "brew_steam_puff.png",
+  "mips": 7
+}

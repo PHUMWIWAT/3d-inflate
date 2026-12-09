@@ -143,6 +143,14 @@ def test_resource(out):
         case(f"rejects --attach ({why})", r.returncode == 2, r.stderr.strip()[-120:])
     r = run([sys.executable, RESOURCE, "--resource", os.path.join(out, "bad_fx")])
     case("rejects nothing to do", r.returncode == 2)
+    ov = os.path.join(out, "ov_fx")
+    r = run([sys.executable, RESOURCE, "--resource", ov, "--points", pts,
+             "--override", "steam=brew_fx/brew_cauldron_steam*1.2"])
+    cfg = open(os.path.join(ov, "config.lua"), encoding="utf-8").read() if r.returncode == 0 else ""
+    case("--override swaps a labelled point", 'dict = "brew_fx"' in cfg and 'effect = "brew_cauldron_steam"' in cfg
+         and "scale = 1.2" in cfg and "myfx_steam" not in cfg, r.stderr.strip()[-200:])
+    r = run([sys.executable, RESOURCE, "--resource", ov, "--points", pts, "--override", "nope=a/b"])
+    case("--override rejects an unknown label", r.returncode == 2 and "labels: steam" in r.stderr)
 
 
 def find_blender(arg):

@@ -67,18 +67,15 @@ def parse_colour(text):
 
 
 def value_noise(size, cells, rng):
-    """Smooth value noise in 0..1 (bilinear between random lattice values)."""
-    grid = rng.random((cells + 1, cells + 1))
-    t = np.linspace(0, cells, size, endpoint=False)
-    i = t.astype(int)
-    f = t - i
-    f = f * f * (3 - 2 * f)
-    g00 = grid[i][:, i]
-    g10 = grid[i + 1][:, i]
-    g01 = grid[i][:, i + 1]
-    g11 = grid[i + 1][:, i + 1]
-    fy, fx = f[:, None], f[None, :]
-    return (g00 * (1 - fy) * (1 - fx) + g10 * fy * (1 - fx) + g01 * (1 - fy) * fx + g11 * fy * fx)
+    """Smooth noise in 0..1: white noise blurred with a Gaussian (FFT), feature size ~ size / cells.
+    No lattice, so no square blocks."""
+    white = rng.random((size, size))
+    k = np.fft.fftfreq(size)
+    sigma = size / cells / 2.5
+    g = np.exp(-2 * (np.pi * sigma) ** 2 * (k[:, None] ** 2 + k[None, :] ** 2))
+    n = np.real(np.fft.ifft2(np.fft.fft2(white) * g))
+    n -= n.min()
+    return n / max(n.max(), 1e-9)
 
 
 def procedural(kind, size, seed=1):
@@ -95,8 +92,11 @@ def procedural(kind, size, seed=1):
         a = np.clip(1 - np.abs(r - 0.7) / 0.18, 0, 1) ** 2
     elif kind == "smoke":
         rng = np.random.default_rng(seed)
-        n = 0.5 * value_noise(size, 4, rng) + 0.3 * value_noise(size, 8, rng) + 0.2 * value_noise(size, 16, rng)
-        a = np.clip(1 - r, 0, 1) ** 1.2 * np.clip((n - 0.25) * 1.8, 0, 1)
+        n = 0.45 * value_noise(size, 4, rng) + 0.35 * value_noise(size, 9, rng) + 0.2 * value_noise(size, 20, rng)
+        n = np.clip((n - n.mean()) / (n.std() * 3) + 0.5, 0, 1)   # spread the contrast: clumps and gaps
+        # soft round falloff, wobbled by the noise so the edge is not a perfect circle
+        edge = np.clip(1 - r / (0.7 + 0.3 * n), 0, 1) ** 1.3
+        a = edge * n ** 1.4
         a = a / max(a.max(), 1e-6)
     else:
         raise ValueError(kind)

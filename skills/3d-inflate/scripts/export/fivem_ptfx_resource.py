@@ -207,6 +207,9 @@ def main():
     p.add_argument("--points", action="append", default=[],
                    help="a *.ptfx.json file or a folder of them (repeat)")
     p.add_argument("--attach", action="append", default=[], help="attachment spec, see the header (repeat)")
+    p.add_argument("--override", action="append", default=[],
+                   help="LABEL=DICT/EFFECT[*scale]: give the --points attach point LABEL another effect, "
+                        "e.g. cauldron_steam=brew_fx/brew_cauldron_steam*1 (repeat)")
     p.add_argument("--depends", action="append", default=[],
                    help="resource that must start first, e.g. the prop resource (repeat)")
     p.add_argument("--scan-ms", type=int, default=1000, help="ms between entity scans (default 1000)")
@@ -227,6 +230,19 @@ def main():
         for f, att in load_points(path):
             validate(att, f)
             atts.append(att)
+    for spec in a.override:
+        m = re.fullmatch(r"\s*([a-z0-9_]+)\s*=\s*([^/\s]+)/([^*\s]+)(?:\*([0-9.]+))?\s*", spec)
+        if not m:
+            fail(f"--override '{spec}': expected LABEL=DICT/EFFECT[*scale]")
+        hit = [att for att in atts if att.get("label") == m[1]]
+        if not hit:
+            labels = sorted({att.get("label", "?") for att in atts})
+            fail(f"--override '{spec}': no attach point labelled '{m[1]}' (labels: {', '.join(labels) or 'none'})")
+        for att in hit:
+            att["dict"], att["effect"] = m[2], m[3]
+            if m[4]:
+                att["scale"] = float(m[4])
+            validate(att, f"--override '{spec}'")
     for spec in a.attach:
         att = parse_attach(spec)
         validate(att, f"--attach '{spec}'")

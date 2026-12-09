@@ -102,6 +102,9 @@ python scripts/export/fivem_ptfx_resource.py --resource out/my_fx \
 
   Ped bone ids: 57005 right hand, 18905 left hand, 31086 head, 24818 spine 3, 11816 pelvis,
   14201 left foot, 52301 right foot.
+- Swap the effect of a point from `--points` without touching the model:
+  `--override LABEL=DICT/EFFECT[*scale]`, e.g. `--override cauldron_steam=brew_fx/brew_cauldron_steam*1`
+  (game effect while testing, then the Catalyst one).
 - The resource scans nearby entities every `--scan-ms` and starts/stops effects by range. It also
   exports `PlayOnEntity`, `PlayAtCoord`, `StartOnEntity`, `Stop`, `SetEvolution` for other resources
   (e.g. turn `heat` up while a brewing station works).
@@ -121,6 +124,8 @@ attachment n live, to choose an effect where it will play), `/ptfx_stop`.
 (material and part positions), the export and resource commands are in its README, and
 `render_ptfx_preview.py` + `make_gif.py` make a Blender particle preview GIF of the placement (Cycles:
 Eevee does not give particle age to materials). Always call such a GIF a preview, not the game effect.
+`examples/brewing_station/catalyst/` is a hand-off kit for a custom effect: textures, exact names and a
+node-by-node Catalyst recipe. Write one like it whenever the user has to build an effect.
 
 ## Rules
 
