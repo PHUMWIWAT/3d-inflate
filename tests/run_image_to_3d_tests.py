@@ -28,6 +28,9 @@ CASES = [
      "--split loose", 5000, (0.80, 1.08, 1.6), 3, 1),
     ("rebake_colour_only", "--height-m 2.0 --rotate-z -110 --max-tris 2000 --rebake "
      "--no-normal-map --texture-size 256", 2000, (1.0, 1.35, 2.0), 1, 1),
+    # sphere + cylinder touch (one group); the nose cube floats apart (a second group)
+    ("split_groups", "--height-m 1.0 --rotate-z -110 --max-tris 4000 --texture-size 256 "
+     "--split groups", 4000, (0.50, 0.675, 1.0), 2, 1),
 ]
 
 
@@ -79,7 +82,24 @@ def main():
         failed += bool(problems)
         print(f"{status} {cid}: tris {res['tris_in']} -> {res['tris_out']}, size {res['size_m']}, "
               f"parts {len(res['parts'])}" + ("".join("\n  " + x for x in problems)))
-    print(f"{len(CASES) - failed}/{len(CASES)} passed")
+    # --extract-groups: one GLB per group, each with its own origin at its bottom centre
+    gdir = os.path.join(a.out, "groups")
+    shutil.rmtree(gdir, ignore_errors=True)
+    r = subprocess.run([blender, "-b", "-P", CLEANUP, "--", "--input", raw, "--rotate-z", "-110",
+                        "--extract-groups", gdir, "--name", "piece", "--json"],
+                       capture_output=True, text=True)
+    line = next((ln for ln in r.stdout.splitlines() if ln.startswith("{")), None)
+    files = json.loads(line)["groups"] if line else []
+    names = [os.path.basename(g["file"]) for g in files]
+    ok = r.returncode == 0 and names == ["piece_01.glb", "piece_02.glb"]
+    for g in files if ok else []:
+        c = subprocess.run([sys.executable, CHECK, g["file"]], capture_output=True, text=True)
+        ok = ok and c.returncode == 0
+    failed += not ok
+    tail = "" if ok else "\n" + r.stderr[-800:]
+    print(f"{'PASS' if ok else 'FAIL'} extract_groups: {names}{tail}")
+    total = len(CASES) + 1
+    print(f"{total - failed}/{total} passed")
     sys.exit(1 if failed else 0)
 
 

@@ -1,6 +1,6 @@
 """Write a GLB that looks like image-to-3D output, for tests/run_image_to_3d_tests.py.
 
-Dense (about 66k triangles), textured, three materials (one fully metallic), meshes parented to a
+Dense (about 66k triangles), textured, two small holes in the sphere, three materials (one fully metallic), meshes parented to a
 rotated and scaled empty, tens of units tall, front marked by a cube "nose" pointing at +X rotated
 20 degrees about Z. Run inside Blender:
 
@@ -9,6 +9,7 @@ rotated and scaled empty, tens of units tall, front marked by a cube "nose" poin
 import math
 import sys
 
+import bmesh
 import bpy
 
 out = sys.argv[sys.argv.index("--") + 1]
@@ -38,6 +39,13 @@ bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=10, lo
 s = bpy.context.object
 s.data.materials.append(mat("body", 0.0))
 s.parent = root
+# Real generated meshes (seen on Tripo) have small open holes: cut two into the sphere.
+bm = bmesh.new()
+bm.from_mesh(s.data)
+bm.faces.ensure_lookup_table()
+bmesh.ops.delete(bm, geom=[bm.faces[i] for i in (5000, 5001, 5257, 9000)], context="FACES")
+bm.to_mesh(s.data)
+bm.free()
 bpy.ops.mesh.primitive_cylinder_add(vertices=256, radius=6, depth=20, location=(0, 0, 10))
 c = bpy.context.object
 c.data.materials.append(mat("base", 1.0))

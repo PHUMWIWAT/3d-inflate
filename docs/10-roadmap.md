@@ -58,8 +58,10 @@
       any service's GLB, instead of a separate API client
 - [x] `scripts/blender/image_to_3d_cleanup.py`: join, weld, size, origin, decimate, voxel remesh,
       rebake colour + normal map, split loose pieces; tested through `sollumz_export_ydr.py`
+- [x] Hole repair (fins, flaps, bow-tie rims, caps) and sheet splitting (`--split groups`,
+      `--extract-groups`), from a real Tripo weapon sheet: six weapons pass check_mesh and export
 - [x] `references/image-to-3d.md` (replaces the planned `workflows/mesh-optimization.md`)
-- [ ] Test on real output from each provider and add an example to the gallery
+- [ ] Test on Hunyuan3D, Rodin and Meshy output; spawn test in game; add an example to the gallery
 
 ## Phase 6 — RedM
 - [ ] Study Sollumz_RDR: status, Blender version, exportable formats

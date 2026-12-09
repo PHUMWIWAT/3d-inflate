@@ -7,7 +7,8 @@ run inside Blender, turns that into a game-ready GLB:
 1. imports the file (.glb / .gltf / .obj / .fbx), joins every mesh into one object and applies
    all transforms (parents and empties are dropped);
 2. rotates it about Z (--rotate-z) so its front faces -Y;
-3. welds split vertices, deletes loose geometry and zero-area faces, fixes normals;
+3. welds split vertices, deletes loose geometry and zero-area faces, caps small open holes
+   (--fill-holes) and fixes normals;
 4. scales it to a real size in metres (--height-m / --width-m / --depth-m) and puts the origin
    at the bottom centre (lowest point at Z = 0, centred in X/Y);
 5. lowers the triangle count to --max-tris (collapse decimate), optionally after a voxel
@@ -15,8 +16,18 @@ run inside Blender, turns that into a game-ready GLB:
 6. textures: either keeps the original UVs and textures (shrunk to --texture-size), or with
    --rebake makes clean new UVs and bakes the original look (base colour, plus a tangent
    normal map unless --no-normal-map) from the dense mesh onto the low one, in Cycles;
-7. optionally splits the result into loose pieces (--split loose), named <name>_part_NN;
+7. optionally splits the result: --split loose = one object per disconnected piece; --split groups
+   = pieces closer than --group-gap joined into one object each (a weapon whose head and shaft are
+   separate pieces stays one object), named <name>_NN from left to right as seen from the front;
 8. writes the GLB and prints a summary (add --json for machine-readable output).
+
+A sheet with several objects (a weapon set, a prop collection) is cut first with --extract-groups:
+it does steps 1-3, splits into groups and writes one GLB per group, untouched otherwise (original
+texture, scale kept, origin at each group's bottom centre). Then clean each file with its own
+real size:
+
+    blender -b -P scripts/blender/image_to_3d_cleanup.py -- --input sheet.glb --rotate-z -90 \
+        --extract-groups out/pieces --name weapon
 
     blender -b -P scripts/blender/image_to_3d_cleanup.py -- --input raw.glb --output prop.glb \\
         --height-m 1.2 [--rotate-z 90] [--max-tris 8000] [--rebake] [--remesh 0.01] \\
@@ -34,15 +45,16 @@ import sys
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--input", required=True, help="generated model: .glb .gltf .obj .fbx")
-    p.add_argument("--output", required=True, help="GLB to write")
+    p.add_argument("--output", help="GLB to write (not with --extract-groups)")
     p.add_argument("--name", help="object name (default: output file stem)")
-    size = p.add_mutually_exclusive_group(required=True)
+    size = p.add_mutually_exclusive_group()
     size.add_argument("--height-m", type=float, help="real height (Z) in metres")
     size.add_argument("--width-m", type=float, help="real width (X, after --rotate-z) in metres")
     size.add_argument("--depth-m", type=float, help="real depth (Y, after --rotate-z) in metres")
@@ -50,6 +62,9 @@ def parse_args():
     p.add_argument("--rotate-z", type=float, default=0.0,
                    help="degrees to turn about Z so the front faces -Y (look at a render first)")
     p.add_argument("--max-tris", type=int, help="triangle budget (collapse decimate)")
+    p.add_argument("--fill-holes", type=int, default=64,
+                   help="cap open holes with up to this many edges (generated meshes often have "
+                        "small ones); 0 = off")
     p.add_argument("--weld", type=float, default=1e-4,
                    help="merge distance as a fraction of the bounding-box diagonal")
     p.add_argument("--remesh", type=float, default=0.0,
@@ -65,12 +80,23 @@ def parse_args():
     p.add_argument("--roughness", type=float, default=0.6, help="roughness of a rebaked material")
     p.add_argument("--smooth-angle", type=float, default=60.0,
                    help="shade smooth, sharp above this angle in degrees; 0 = flat shading")
-    p.add_argument("--split", choices=["none", "loose"], default="none",
-                   help="loose = one object per disconnected piece")
+    p.add_argument("--split", choices=["none", "loose", "groups"], default="none",
+                   help="loose = one object per disconnected piece; groups = pieces closer than "
+                        "--group-gap become one object")
+    p.add_argument("--group-gap", type=float, default=0.01,
+                   help="pieces this close (fraction of the bounding-box diagonal) are one group")
+    p.add_argument("--extract-groups", metavar="DIR",
+                   help="write each group as DIR/<name>_NN.glb (original texture and scale) and stop")
     p.add_argument("--json", action="store_true", help="print the summary as JSON")
     a = p.parse_args(argv)
-    if not a.output.lower().endswith(".glb"):
-        p.error("--output must end in .glb")
+    if a.extract_groups:
+        a.output = a.output or os.path.join(a.extract_groups, "groups.glb")
+        a.name = a.name or "group"
+    else:
+        if not a.output or not a.output.lower().endswith(".glb"):
+            p.error("--output must be given and end in .glb")
+        if not (a.height_m or a.width_m or a.depth_m or a.keep_scale):
+            p.error("give one of --height-m, --width-m, --depth-m or --keep-scale")
     if a.remesh > 0 and not a.rebake:
         p.error("--remesh needs --rebake: a voxel remesh drops the UVs")
     a.name = a.name or os.path.splitext(os.path.basename(a.output))[0]
@@ -146,7 +172,42 @@ def bbox(ob):
     return lo, hi
 
 
-def clean(ob, weld):
+def _drop_faces(bm, faces):
+    bmesh.ops.delete(bm, geom=list(faces), context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+
+
+def close_holes(bm, sides, rounds=4):
+    """Make a generated shell closed and orientable without remeshing.
+
+    Generated meshes (seen on Tripo output) have small holes, fins (an edge with 3+ faces) and
+    bow-tie vertices where a hole's rim passes the same vertex twice. A cap over a bow-tie rim
+    cannot face one way on both sides, so it flips the winding. Each round: drop the smallest
+    faces of every fin (flaps first), drop the faces around each non-manifold vertex (the rim becomes one
+    simple loop), cap every hole of up to `sides` edges, and widen holes that would not close."""
+    for _ in range(rounds):
+        for e in [e for e in bm.edges if len(e.link_faces) > 2]:
+            if e.is_valid and len(e.link_faces) > 2:
+                # a flap (a face hanging off the fin by its open edges) goes first, then the smallest
+                key = lambda f: (-sum(x.is_boundary for x in f.edges), f.calc_area())  # noqa: E731
+                _drop_faces(bm, sorted(e.link_faces, key=key)[:len(e.link_faces) - 2])
+        for _ in range(5):
+            bad = [v for v in bm.verts if not v.is_manifold and v.link_faces]
+            if not bad:
+                break
+            _drop_faces(bm, {f for v in bad for f in v.link_faces})
+        rim = [e for e in bm.edges if e.is_boundary]
+        if not rim:
+            return
+        caps = bmesh.ops.holes_fill(bm, edges=rim, sides=sides)["faces"]
+        bmesh.ops.triangulate(bm, faces=caps, quad_method="BEAUTY", ngon_method="BEAUTY")
+        rim = [e for e in bm.edges if e.is_boundary]
+        if not rim:
+            return
+        _drop_faces(bm, {f for e in rim for v in e.verts for f in v.link_faces})
+
+
+def clean(ob, weld, fill=0):
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=weld)
@@ -154,6 +215,8 @@ def clean(ob, weld):
     loose = [v for v in bm.verts if not v.link_faces]
     bmesh.ops.delete(bm, geom=loose, context="VERTS")
     bmesh.ops.delete(bm, geom=[e for e in bm.edges if not e.link_faces], context="EDGES")
+    if fill:  # last, so no later step collapses a cap triangle into a fin
+        close_holes(bm, fill)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4],
                           quad_method="BEAUTY", ngon_method="BEAUTY")
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -361,17 +424,95 @@ def save_png(img, out_dir):
     return path
 
 
-def split_loose(ob, name):
+def separate_loose(ob):
+    before = set(bpy.context.scene.objects)
     select_only([ob])
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.separate(type="LOOSE")
     bpy.ops.object.mode_set(mode="OBJECT")
-    parts = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    return [ob] + [o for o in bpy.context.scene.objects if o not in before]
+
+
+def split_loose(ob, name):
+    parts = separate_loose(ob)
     parts.sort(key=lambda o: -tri_count(o))
     for i, o in enumerate(parts):
         o.name = o.data.name = f"{name}_part_{i:02d}"
     return parts
+
+
+def _near(small, big_tree, tol):
+    """True when any vertex of `small` lies within tol of the other piece's surface."""
+    for v in small.data.vertices:
+        hit = big_tree.find_nearest(v.co, tol)
+        if hit[0] is not None:
+            return True
+    return False
+
+
+def split_groups(ob, name, gap):
+    """Split into loose pieces, then join pieces closer than gap x diagonal into one object each,
+    named <name>_NN and numbered left to right (-X to +X, as seen from the front)."""
+    lo, hi = bbox(ob)
+    tol = (hi - lo).length * gap
+    pieces = separate_loose(ob)
+    boxes = [bbox(o) for o in pieces]
+    trees = [BVHTree.FromPolygons([v.co for v in o.data.vertices],
+                                  [tuple(p.vertices) for p in o.data.polygons]) for o in pieces]
+    root = list(range(len(pieces)))
+
+    def find(i):
+        while root[i] != i:
+            root[i] = root[root[i]]
+            i = root[i]
+        return i
+
+    for i in range(len(pieces)):
+        for j in range(i + 1, len(pieces)):
+            (l1, h1), (l2, h2) = boxes[i], boxes[j]
+            if any(l1[k] > h2[k] + tol or l2[k] > h1[k] + tol for k in range(3)):
+                continue
+            if find(i) == find(j):
+                continue
+            small, big = (i, j) if len(pieces[i].data.vertices) < len(pieces[j].data.vertices) else (j, i)
+            if _near(pieces[small], trees[big], tol) or _near(pieces[big], trees[small], tol):
+                root[find(i)] = find(j)
+    groups = {}
+    for i, o in enumerate(pieces):
+        groups.setdefault(find(i), []).append(o)
+    out = []
+    for members in groups.values():
+        members.sort(key=lambda o: -len(o.data.vertices))
+        select_only(members, active=members[0])
+        if len(members) > 1:
+            bpy.ops.object.join()
+        out.append(bpy.context.view_layer.objects.active)
+    out.sort(key=lambda o: sum((v.co.x for v in o.data.vertices), 0.0) / max(1, len(o.data.vertices)))
+    for i, o in enumerate(out, 1):
+        o.name = o.data.name = f"{name}_{i:02d}"
+    return out
+
+
+def extract_groups(ob, a):
+    os.makedirs(a.extract_groups, exist_ok=True)
+    groups = split_groups(ob, a.name, a.group_gap)
+    rows = []
+    for g in groups:
+        fit_size(g, argparse.Namespace(keep_scale=True))  # own origin at its bottom centre
+        path = os.path.abspath(os.path.join(a.extract_groups, g.name + ".glb"))
+        select_only([g])
+        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
+                                  export_apply=True, export_yup=True)
+        lo, hi = bbox(g)
+        rows.append({"file": path, "tris": tri_count(g), "size": [round(v, 4) for v in hi - lo]})
+    if a.json:
+        print(json.dumps({"groups": rows}))
+    else:
+        for r in rows:
+            s = r["size"]
+            print(f"wrote {r['file']}  tris {r['tris']}  size {s[0]} x {s[1]} x {s[2]} (W x D x H)")
+    sys.exit(0)
 
 
 def main():
@@ -388,7 +529,9 @@ def main():
     if a.rotate_z:
         ob.data.transform(Matrix.Rotation(math.radians(a.rotate_z), 4, "Z"))
     lo, hi = bbox(ob)
-    clean(ob, max((hi - lo).length * a.weld, 1e-7))
+    clean(ob, max((hi - lo).length * a.weld, 1e-7), a.fill_holes)
+    if a.extract_groups:
+        extract_groups(ob, a)
     fit_size(ob, a)
 
     if a.rebake:
@@ -397,11 +540,12 @@ def main():
         if a.max_tris:
             decimate(ob, a.max_tris)
         textures = shrink_textures(ob, a.texture_size)
-    clean(ob, 1e-6)
+    clean(ob, 1e-6, a.fill_holes)
     fit_size(ob, argparse.Namespace(keep_scale=True))  # decimation can move the lowest point
     shade(ob, a.smooth_angle)
 
-    parts = split_loose(ob, a.name) if a.split == "loose" else [ob]
+    parts = (split_loose(ob, a.name) if a.split == "loose" else
+             split_groups(ob, a.name, a.group_gap) if a.split == "groups" else [ob])
     select_only(parts)
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(a.output), export_format="GLB",
                               use_selection=True, export_apply=True, export_yup=True)

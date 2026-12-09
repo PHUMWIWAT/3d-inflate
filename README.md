@@ -68,7 +68,10 @@ Animated examples, each exported to FiveM. Click a name for the full steps, or o
   model must look like its reference image (character, creature, statue, sculpted prop), generate it
   with an AI service (MCP for Blender `generate_3d`, or any service's GLB), then size it in metres,
   put the origin at the bottom centre, decimate to a triangle budget and rebake the colour and a
-  normal map from the dense mesh onto clean UVs. `--remesh` makes a broken shell watertight first.
+  normal map from the dense mesh onto clean UVs. Small holes, fins and bow-tie rims that generated
+  shells come with are closed without a remesh (`--remesh` is there for badly broken ones), and a
+  sheet of several objects is cut into one GLB per object (`--extract-groups`). Tested on a real
+  Tripo weapon sheet: six weapons, each 1.5-3k tris, exported to FiveM.
 
 ## Supported agents
 

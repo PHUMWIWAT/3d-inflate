@@ -43,6 +43,19 @@ and use that file. Check the service's terms for commercial use of its output.
 
 ## 3. Clean up
 
+**A sheet of several objects** (a weapon set, a prop collection, a character turnaround with
+extras) is cut into one GLB per object first. Pieces closer than `--group-gap` (default 1 % of the
+whole sheet) join one group, so a mace whose head and shaft came out as separate pieces stays one
+mace. Files are numbered left to right as seen from the front, each with its origin at its own
+bottom centre, original texture and scale kept:
+
+```bash
+blender -b -P scripts/blender/image_to_3d_cleanup.py -- --input out/raw.glb --rotate-z -90     --extract-groups out/pieces --name weapon
+```
+
+Look at the printed sizes (or render the pieces) to tell which file is which, then clean each one
+with its own real size.
+
 ```bash
 blender -b -P scripts/blender/image_to_3d_cleanup.py -- --input out/raw.glb --output out/statue.glb \
     --height-m 1.8 --rotate-z 0 --max-tris 8000 --rebake
@@ -58,11 +71,21 @@ blender -b -P scripts/blender/image_to_3d_cleanup.py -- --input out/raw.glb --ou
 | `--remesh` | 0 (off) | Voxel size in metres for a watertight remesh first; needs `--rebake` |
 | `--texture-size` | 1024 | Baked texture size, or the most a kept texture may be |
 | `--smooth-angle` | 60 | Smooth shading, sharp above this angle; 0 = flat |
-| `--split` | none | `loose` = one object per disconnected piece, `<name>_part_NN` |
+| `--fill-holes` | 64 | Close the shell: drop fins and flap faces, open bow-tie rims, cap holes up to this many edges; 0 = off |
+| `--split` | none | `loose` = one object per disconnected piece, `<name>_part_NN`; `groups` = pieces closer than `--group-gap` joined, `<name>_NN` |
+| `--group-gap` | 0.01 | Distance that joins pieces into one group, as a fraction of the bounding-box diagonal |
+| `--extract-groups DIR` | off | Write each group as `DIR/<name>_NN.glb` (original texture and scale) and stop |
 | `--json` | off | Print the summary as JSON |
 
 What it does every time: joins all meshes, applies transforms, welds, removes loose and
-zero-area geometry, fixes normals, sizes in metres, origin at the bottom centre.
+zero-area geometry, closes small holes, fixes normals, sizes in metres, origin at the bottom centre.
+
+Generated shells are rarely closed. Tripo output had in every object: small holes (4-70 open
+edges), the odd fin (an edge with three faces, usually a stray flap triangle) and bow-tie vertices
+where a hole's rim passes the same vertex twice. A plain hole fill over a bow-tie rim cannot face
+one way on both sides and flips the winding, so `--fill-holes` first removes flaps and the faces
+around bow-tie vertices, then caps, and runs again after decimation. It keeps the shape, unlike
+`--remesh`.
 
 **Which mode:**
 
@@ -72,8 +95,8 @@ zero-area geometry, fixes normals, sizes in metres, origin at the bottom centre.
   back as the normal map; the colour lands on clean UVs. Metal is baked as its base colour (the
   diffuse pass would be black on metal), so the result has roughness `--roughness` and no metalness;
   add PBR afterwards (`pbr-ambientcg.md`) if a part needs to shine.
-- **`--rebake --remesh <voxel>`**: when `check_mesh.py` reports open or non-manifold edges, which is
-  common for generated meshes. Pick the voxel at about 1/150 of the object's size (0.01 for a 1.5 m
+- **`--rebake --remesh <voxel>`**: when `check_mesh.py` still reports open or non-manifold edges
+  after the default hole fill (badly broken shells). Pick the voxel at about 1/150 of the object's size (0.01 for a 1.5 m
   object). The remesh closes holes but fuses pieces closer than about one voxel and rounds sharp
   edges, so look at thin parts afterwards.
 
@@ -116,5 +139,11 @@ the report. If it must move:
 - Results differ every run; keep the raw GLB so the cleanup can be repeated.
 - Lighting baked into the generated texture (shadows, highlights) stays in the colour map.
 - Thin parts (wires, straps, fingers) often come out fused or broken; remesh makes it worse.
-- The script is tested on synthetic dense textured meshes (66k tris, several materials, metal,
-  parents, wrong scale and facing) through `sollumz_export_ydr.py`; not yet on every provider's output.
+- Thin bands of texture (inlaid lines, engravings) can smudge a little in the rebake at 1024 px on
+  a busy object; raise `--texture-size` to 2048 for a hero prop.
+- Tested on a real Tripo sheet (six weapons, 31.6k tris, 8192 px texture): extracted into six
+  groups, each rebaked to 1.5-3k tris, all passing `check_mesh.py` and exported through
+  `sollumz_export_ydr.py` with read-back OK; and on synthetic meshes (`tests/run_image_to_3d_tests.py`).
+  Not yet on Hunyuan3D, Rodin or Meshy output, and not spawn-tested in game.
+- Weapons made this way are props (`.ydr`). An add-on weapon that a ped can hold needs a grip
+  origin and weapon metadata: `fivem-weapons.md`.
