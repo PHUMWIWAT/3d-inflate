@@ -1,0 +1,148 @@
+# Gallery
+
+Every example in this repository, all built with the skill and all exported to FiveM. Click a name or a picture
+for the full steps, the build script and the export commands.
+
+- [Animated props](#animated-props): [Glowing mushroom log](#glowing-mushroom-log) ·
+  [Crystal altar](#crystal-altar) · [Apple tree](#apple-tree) · [Treasure chest](#treasure-chest)
+- [Static props](#static-props): [Brewing station](#brewing-station) · [Hand tools and weapons](#hand-tools-and-weapons)
+
+[← Back to README](README.md)
+
+---
+
+## Animated props
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="#glowing-mushroom-log"><img src="examples/glow_mushroom_log/preview/mushroom_boop.gif" width="260" alt="Glowing mushroom log: soft squash and stretch"></a>
+    </td>
+    <td align="center" width="33%">
+      <a href="#crystal-altar"><img src="examples/crystal_altar/preview/altar_spin.gif" width="260" alt="Crystal altar: looping spin with a purple light"></a>
+    </td>
+    <td align="center" width="33%">
+      <a href="#apple-tree"><img src="examples/apple_tree/preview/tree_idle.gif" width="260" alt="Apple tree: wind idle with glowing apples"></a>
+    </td>
+  </tr>
+</table>
+
+### Glowing mushroom log
+
+<a href="examples/glow_mushroom_log/README.md"><img src="examples/glow_mushroom_log/preview/mushroom_boop.gif" width="420" alt="Glowing mushroom log: boop clip"></a>
+
+A cut log with five red-capped mushrooms whose spots glow. Stems bend instead of tipping, caps trail
+behind, everything squashes and stretches.
+
+**3,012 tris · 11 bones · 3 clips (idle, wake, boop) · emissive spots** —
+[steps](examples/glow_mushroom_log/README.md)
+
+<table>
+  <tr>
+    <td align="center"><img src="examples/glow_mushroom_log/preview/stills_day_dusk.jpg" width="400" alt="Day and dusk stills"><br><sub>Day and dusk</sub></td>
+    <td align="center"><img src="examples/glow_mushroom_log/preview/mushroom_idle_sheet.jpg" width="400" alt="Idle clip frames"><br><sub>Idle clip</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="examples/glow_mushroom_log/preview/mushroom_wake_sheet.jpg" width="400" alt="Wake clip frames"><br><sub>Wake clip</sub></td>
+    <td align="center"><img src="examples/glow_mushroom_log/preview/mushroom_boop_sheet.jpg" width="400" alt="Boop clip frames"><br><sub>Boop clip</sub></td>
+  </tr>
+</table>
+
+### Crystal altar
+
+<a href="examples/crystal_altar/README.md"><img src="examples/crystal_altar/preview/altar_spin.gif" width="420" alt="Crystal altar: spin clip"></a>
+
+A dark-stone altar with glowing skull eyes, a floating purple crystal and a ring of glowing runes. One
+looping clip turns the ring and the crystal; a real Sollumz point light rides on the crystal bone.
+
+**3,476 tris · 3 bones · looping clip · purple point light on a moving bone** —
+[steps](examples/crystal_altar/README.md)
+
+<table>
+  <tr>
+    <td align="center"><img src="examples/crystal_altar/preview/still.jpg" width="400" alt="Altar still"><br><sub>Still</sub></td>
+    <td align="center"><img src="examples/crystal_altar/preview/turntable_sheet.jpg" width="400" alt="360 degree turntable"><br><sub>360° turntable with the player</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="examples/crystal_altar/preview/altar_spin_sheet.jpg" width="600" alt="Spin clip frames"><br><sub>Spin clip</sub></td>
+  </tr>
+</table>
+
+### Apple tree
+
+<a href="examples/apple_tree/README.md"><img src="examples/apple_tree/preview/tree_idle.gif" width="420" alt="Apple tree: wind idle"></a>
+
+A tree almost three times the player's height. The wind idle travels from the trunk to the branches,
+leaves and apples; each of the sixteen glowing apples carries its own light.
+
+**13,282 tris · 33 bones · wind idle clip · 16 lights, one per apple** —
+[steps](examples/apple_tree/README.md)
+
+<table>
+  <tr>
+    <td align="center"><img src="examples/apple_tree/preview/still_day.jpg" width="400" alt="Apple tree by day"><br><sub>Day</sub></td>
+    <td align="center"><img src="examples/apple_tree/preview/still_dusk.jpg" width="400" alt="Apple tree at dusk"><br><sub>Dusk</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="examples/apple_tree/preview/turntable_sheet.jpg" width="400" alt="360 degree turntable"><br><sub>360° turntable with the player</sub></td>
+    <td align="center"><img src="examples/apple_tree/preview/tree_idle_sheet.jpg" width="400" alt="Idle clip frames"><br><sub>Idle clip</sub></td>
+  </tr>
+</table>
+
+### Treasure chest
+
+<a href="examples/animated_chest/README.md"><img src="examples/animated_chest/preview/chest_open_sheet.png" width="600" alt="Treasure chest: open clip frames"></a>
+
+The worked example of the rigging and animation route: the lid opens on its back hinge and the latch
+swings as it lifts.
+
+**144 tris · 3 bones · 3 clips** — [steps](examples/animated_chest/README.md)
+
+---
+
+## Static props
+
+### Brewing station
+
+<a href="examples/brewing_station/README.md"><img src="examples/brewing_station/preview/pbr_three_quarter.png" width="420" alt="Brewing station with PBR materials"></a>
+
+An alchemist's table built with Blender Python: cauldron on an iron stand, a book on a lectern, potions,
+a candle, an hourglass, a mortar and pestle, a retort stand and papers. Free CC0 PBR materials from
+ambientCG on chosen parts.
+
+**4,408 tris · procedural · PBR variant on the table and cauldron** — [steps](examples/brewing_station/README.md)
+
+<table>
+  <tr>
+    <td align="center"><img src="examples/brewing_station/preview/turn_000.png" width="200" alt="Front"><br><sub>0°</sub></td>
+    <td align="center"><img src="examples/brewing_station/preview/turn_090.png" width="200" alt="Side"><br><sub>90°</sub></td>
+    <td align="center"><img src="examples/brewing_station/preview/turn_180.png" width="200" alt="Back"><br><sub>180°</sub></td>
+    <td align="center"><img src="examples/brewing_station/preview/top.png" width="200" alt="Top"><br><sub>Top</sub></td>
+  </tr>
+</table>
+
+### Hand tools and weapons
+
+<a href="examples/hand_tools/README.md"><img src="examples/hand_tools/preview/turn_045.png" width="420" alt="Hand tools lineup"></a>
+
+Four hard-surface props made with the skill's hard-surface helpers: a fixed-blade knife, a claw hammer,
+a combination wrench (booleans for the ring and open ends) and a generic, unbranded pistol.
+
+**Knife 1,408 · hammer 580 · wrench 776 · pistol 2,954 tris · hard surface** —
+[steps](examples/hand_tools/README.md)
+
+<table>
+  <tr>
+    <td align="center"><img src="examples/hand_tools/preview/knife.png" width="300" alt="Knife close-up"><br><sub>Knife</sub></td>
+    <td align="center"><img src="examples/hand_tools/preview/pistol.png" width="300" alt="Pistol close-up"><br><sub>Pistol</sub></td>
+    <td align="center"><img src="examples/hand_tools/preview/top.png" width="300" alt="Top view"><br><sub>Top</sub></td>
+  </tr>
+</table>
+
+---
+
+## Add your own
+
+Each example is a folder under `examples/` with a `README.md`, its build script and a `preview/` folder.
+To show it here, add a section with one hero image (a GIF for animated props, a three-quarter render for
+static ones), one line of stats, and a row of extra views. Keep GIFs under about 5 MB so GitHub shows them.

@@ -10,7 +10,8 @@ a Sollumz export to `.ydr` / `.ytyp`.
 
 ## Gallery
 
-Animated examples, each exported to FiveM. Click a name for the full steps.
+Animated examples, each exported to FiveM. Click a name for the full steps, or open the
+**[full gallery](GALLERY.md)** for every example with stills, turntables and clip frames.
 
 <table>
   <tr>
@@ -30,6 +31,8 @@ Animated examples, each exported to FiveM. Click a name for the full steps.
     <td align="center"><a href="examples/apple_tree/README.md"><b>Apple tree</b></a><br><sub>Wind idle, one light per glowing apple</sub></td>
   </tr>
 </table>
+
+<p align="center"><a href="GALLERY.md"><b>See all examples in the gallery →</b></a></p>
 
 ## Features
 
