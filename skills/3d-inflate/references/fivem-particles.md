@@ -48,6 +48,9 @@ or found automatically). Ask the user for the CodeWalker folder if it is not fou
    `rate`, `life`, `alpha`, `tint` [r,g,b]. `emitters` (regex) keeps only some layers (drop glow,
    embers, bubbles). Scale `size` and `spread` from the template's metres to the model (a 0.4 m pot
    under a 1.4 m vat: about 0.3).
+   `emissive` is not a multiplier: it sets the particles' own glow (0 = none, 1-5 typical). Lit
+   templates (`RGBA_lit_soft`, most dust and smoke) are dark at night without it; fireflies, embers
+   and sparks need it (`examples/lantern_post/lantern_fx.spec.json`: dust motes → fireflies, emissive 3).
 3. `python scripts/export/ptfx_ypt.py build spec.json --out out/my_fx_ypt` → `out/my_fx_ypt/<dict>.ypt`,
    then the resource with `--ypt out/my_fx_ypt/<dict>.ypt --override <point>=<dict>/<effect>` (§4).
 4. Tune in game with `/ptfx_set` (scale) and by editing the spec and rebuilding (look).
@@ -146,6 +149,11 @@ python scripts/export/fivem_ptfx_resource.py --resource out/my_fx \
 - The resource scans nearby entities every `--scan-ms` and starts/stops effects by range. It also
   exports `PlayOnEntity`, `PlayAtCoord`, `StartOnEntity`, `Stop`, `SetEvolution` for other resources
   (e.g. turn `heat` up while a brewing station works).
+- **One resource for the model and its effects**: give `--resource` the prop resource that
+  `sollumz_export_ydr.py` / `sollumz_export_animated.py` wrote (no `--depends`). Its `fxmanifest.lua`
+  is kept and the particle scripts are added in a marked `-- [ptfx]` block (refreshed, never
+  repeated, on later runs); the `.ypt` goes into the same `stream/`. The output says `merged:`. Run
+  it after the model export, which rewrites the manifest. Example: `examples/lantern_post/`.
 - Must end with `RESULT: OK`. Read the `note:` lines: a dictionary that is not streamed is assumed to
   be a game one; a dictionary with only one game build is invisible on the other.
 

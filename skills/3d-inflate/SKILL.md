@@ -283,7 +283,9 @@ after the normal steps 1-7: the parted model with each part's origin on its pivo
   those parts bend, `"scale"` keys give squash and stretch, and the cap/head keys trail the
   stem/body by a few frames. Glow on an animated prop: `--emissive auto` on the animated export;
   add `--light point` for real light that spreads onto the surroundings (follows the glowing bone).
-  Example: `examples/glow_mushroom_log/`. Many glowing pieces (fruit, bulbs, gems):
+  Example: `examples/glow_mushroom_log/`. An idle that should always play (swaying lantern, fan):
+  `--autoplay <clip>` loops it on every copy of the prop in game (`examples/lantern_post/`).
+  Many glowing pieces (fruit, bulbs, gems):
   `--light-each island --light-max N` gives each piece its own light on its own bone
   (`examples/apple_tree/`).
 - Everything (routes, spec format, bone IDs, CodeWalker, test commands, RedM limits):
@@ -303,6 +305,9 @@ Only when the user wants an effect on a model (smoke, fire, sparks, steam, glow 
   Fully new looks (own textures, new behaviours) stay with the user in **Cfx Catalyst**.
 - Then `scripts/export/fivem_ptfx_resource.py --points ... --ypt ... --test-command` builds the resource
   that attaches the effects in game (also `--attach` for vehicles, peds, players, weapons by name).
+  Point `--resource` at the prop's own resource to get model + effects in one resource (it merges
+  into the prop manifest). Lit effects that must glow at night (fireflies, embers): `"emissive"` in the
+  ypt spec. Example with both: `examples/lantern_post/`.
 - Everything (properties, attach spec, bone ids, test commands, what is unverified):
   `references/fivem-particles.md`.
 

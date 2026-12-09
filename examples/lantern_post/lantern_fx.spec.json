@@ -1,0 +1,16 @@
+{
+ "dict": "lantern_fx",
+ "effects": [
+  {
+   "name": "lantern_fireflies",
+   "from": "core/ent_amb_dust_motes",
+   "rate": 0.35,
+   "life": 1.2,
+   "size": 0.4,
+   "spread": 4.0,
+   "alpha": 1.1,
+   "tint": [1.05, 1.16, 0.4],
+   "emissive": 3.0
+  }
+ ]
+}

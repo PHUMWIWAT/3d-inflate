@@ -30,6 +30,18 @@ Animated examples, each exported to FiveM. Click a name for the full steps, or o
     <td align="center"><a href="examples/crystal_altar/README.md"><b>Crystal altar</b></a><br><sub>Looping spin, purple light on a moving bone</sub></td>
     <td align="center"><a href="examples/apple_tree/README.md"><b>Apple tree</b></a><br><sub>Wind idle, one light per glowing apple</sub></td>
   </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="examples/lantern_post/README.md"><img src="examples/lantern_post/preview/lantern_sway.gif" width="240" alt="Lantern post: swaying lantern with a candle light and fireflies"></a>
+    </td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="examples/lantern_post/README.md"><b>Lantern post</b></a><br><sub>Realistic PBR, breeze sway, candle light, fireflies, one resource</sub></td>
+    <td></td>
+    <td></td>
+  </tr>
 </table>
 
 <p align="center"><a href="GALLERY.md"><b>See all examples in the gallery →</b></a></p>

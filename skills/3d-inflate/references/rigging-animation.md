@@ -74,6 +74,11 @@ In game (`--test-command` adds `client_anim_test.lua`):
 Lua for a real script: `RequestAnimDict(dict)` until `HasAnimDictLoaded`, then
 `PlayEntityAnim(obj, clip, dict, 8.0, loop, true, false, 0.0, 0)`.
 
+Idles that should always run (a swaying lantern, a turning fan, a flapping flag): `--autoplay <clip>`
+with `--resource` adds `client_anim_auto.lua`, which loops the clip on every copy of the prop near
+the player (spawned by any script, placed in a map, streamed in later), each at a random point of
+the loop. Several props in one resource each keep their own row. Example: `examples/lantern_post/`.
+
 ## Route B: ped animation
 
 1. The user extracts the ped model from their own game files with CodeWalker (RPF Explorer →
@@ -173,8 +178,10 @@ binary `.ycd`. Options:
    Import XML and pick `<dict>.ycd.xml`; CodeWalker writes `<dict>.ycd` there. Copy that into the
    resource `stream/` folder and delete the `.ycd.xml` from `stream/`.
 2. **`scripts/export/codewalker_xml_to_binary.ps1`** (Windows PowerShell 5.1) loads the user's
-   `CodeWalker.Core.dll` and converts headless. Untested here (no CodeWalker on the dev machine):
-   if it fails, fall back to option 1.
+   `CodeWalker.Core.dll` and converts headless; tested with CodeWalker 30 (`examples/lantern_post/`).
+   Windows PowerShell 5.1 cannot start a script whose own path contains `[ ]` ("wildcard character
+   pattern is not valid"): run it from the repository by a relative path, and give `-Path` as a full
+   path. If it still fails, fall back to option 1.
 
 The `.ydr` and `.ytyp` are binary already. In the report, say whether the `.ycd` was converted.
 

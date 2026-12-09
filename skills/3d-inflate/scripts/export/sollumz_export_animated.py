@@ -17,6 +17,9 @@ Run with Blender (Sollumz add-on enabled, with its dependencies):
 --ycd-only     write only the clip dictionary (animations for a game skeleton, e.g. a ped)
 --out DIR / --resource DIR   as in sollumz_export_ydr.py; --resource also writes fxmanifest.lua
 --collision mesh|none        a static mesh bound of the rest pose (default mesh)
+--autoplay CLIP  with --resource: add client_anim_auto.lua, which loops CLIP on every copy of the prop
+               near the player (spawned, map-placed or streamed), each at a random point of the loop.
+               For idles that should always run (a swinging sign, a turning fan, a swaying lantern)
 --emissive / --emissive-shader / --emissive-strength   glowing materials, as in sollumz_export_ydr.py
 --light point|spot (+ --light-*, --corona)   a real light that lights the surroundings, as in
                sollumz_export_ydr.py; --light-bone auto makes it follow the bone that moves the glow;
@@ -51,6 +54,7 @@ import sollumz_lights as lights  # noqa: E402
 
 SOLLUMZ = base.SOLLUMZ
 TEMPLATE_ANIM_TEST = os.path.join(os.path.dirname(base.TEMPLATE_MANIFEST), "client_anim_test.lua")
+TEMPLATE_ANIM_AUTO = os.path.join(os.path.dirname(base.TEMPLATE_MANIFEST), "client_anim_auto.lua")
 ANIM_FLAGS = ("RotX", "RotY", "RotZ", "TransX", "TransY", "TransZ", "ScaleX", "ScaleY", "ScaleZ")
 
 
@@ -84,6 +88,7 @@ def parse_args():
     p.add_argument("--test-command", action="store_true",
                    help="with --resource: add client_anim_test.lua (/animprop, /playanim)")
     p.add_argument("--keep-blend")
+    p.add_argument("--autoplay", help="with --resource: loop this clip on every copy of the prop (client_anim_auto.lua)")
     p.add_argument("--emissive", default="none",
                    help="glowing materials: none, all, auto (materials with emission in the source) "
                         "or comma-separated material names (as sollumz_export_ydr.py)")
@@ -99,6 +104,8 @@ def parse_args():
         p.error("--dict: give a clip dictionary name without spaces")
     if a.name and (a.name != a.name.lower() or " " in a.name):
         p.error("--name: use lower case without spaces")
+    if a.autoplay and (not a.resource or a.ycd_only):
+        p.error("--autoplay needs --resource (and a prop, not --ycd-only)")
     return a
 
 
@@ -264,18 +271,41 @@ def read_back_ydr(path):
     return "FINISHED" in r, bones, tris
 
 
-def write_manifest(resource, test_command):
+def write_autoplay(resource, model, dict_name, clip):
+    """client_anim_auto.lua: one row per prop; rows of other props already in the file are kept."""
+    path = os.path.join(resource, "client_anim_auto.lua")
+    rows = {}
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("{ model = "):
+                    rows[line.split('"')[1]] = line
+    rows[model] = f'{{ model = "{model}", dict = "{dict_name}", clip = "{clip}" }},'
+    with open(TEMPLATE_ANIM_AUTO, encoding="utf-8") as f:
+        text = f.read().replace("{{ROWS}}", "\n".join("    " + r for _, r in sorted(rows.items())))
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+def write_manifest(resource, test_command, autoplay=None):
+    """fxmanifest.lua from the prop template, plus the anim client scripts that are in the folder.
+    The manifest is rewritten: run fivem_ptfx_resource.py into the same folder afterwards to add
+    particle effects to this resource."""
     ytyps = base.write_manifest(resource, False)
     test = os.path.join(resource, "client_anim_test.lua")
     if test_command:
         shutil.copy2(TEMPLATE_ANIM_TEST, test)
-    if os.path.isfile(test):
-        path = os.path.join(resource, "fxmanifest.lua")
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
-        if "client_anim_test.lua" not in text:
-            with open(path, "a", encoding="utf-8", newline="\n") as f:
-                f.write("client_script 'client_anim_test.lua'\n")
+    if autoplay:
+        write_autoplay(resource, *autoplay)
+    path = os.path.join(resource, "fxmanifest.lua")
+    for script in ("client_anim_auto.lua", "client_anim_test.lua"):
+        if os.path.isfile(os.path.join(resource, script)):
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            if script not in text:
+                with open(path, "a", encoding="utf-8", newline="\n") as f:
+                    f.write(f"client_script '{script}'\n")
     return ytyps
 
 
@@ -372,7 +402,10 @@ def main():
                     problems.append(f"read-back skeleton has {bones_back} bones, the rig has {n_bones}")
                 if tris_back != tris_in:
                     problems.append(f"read-back triangle count {tris_back} differs from input {tris_in}")
-        manifest = write_manifest(os.path.abspath(a.resource), a.test_command) if a.resource and not a.ycd_only else None
+        if a.autoplay and a.autoplay not in [act.name for act in actions]:
+            problems.append(f"--autoplay {a.autoplay}: no such clip (clips: {', '.join(act.name for act in actions)})")
+        manifest = write_manifest(os.path.abspath(a.resource), a.test_command,
+                                  (a.name, a.dict, a.autoplay) if a.autoplay else None)             if a.resource and not a.ycd_only else None
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

@@ -3,10 +3,11 @@
 Every example in this repository, all built with the skill and all exported to FiveM. Click a name or a picture
 for the full steps, the build script and the export commands.
 
-- [Animated props](#animated-props): [Glowing mushroom log](#glowing-mushroom-log) ·
+- [Animated props](#animated-props): [Lantern post](#lantern-post) · [Glowing mushroom log](#glowing-mushroom-log) ·
   [Crystal altar](#crystal-altar) · [Apple tree](#apple-tree) · [Treasure chest](#treasure-chest)
 - [Static props](#static-props): [Brewing station](#brewing-station) · [Hand tools and weapons](#hand-tools-and-weapons)
-- [Particle effects](#particle-effects): [Brewing station steam](#brewing-station-steam)
+- [Particle effects](#particle-effects): [Lantern post fireflies](#lantern-post-fireflies) ·
+  [Brewing station steam](#brewing-station-steam)
 
 [← Back to README](README.md)
 
@@ -25,6 +26,35 @@ for the full steps, the build script and the export commands.
     <td align="center" width="33%">
       <a href="#apple-tree"><img src="examples/apple_tree/preview/tree_idle.gif" width="260" alt="Apple tree: wind idle with glowing apples"></a>
     </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="#lantern-post"><img src="examples/lantern_post/preview/lantern_sway.gif" width="260" alt="Lantern post: breeze sway, candle light and fireflies"></a>
+    </td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+
+### Lantern post
+
+<a href="examples/lantern_post/README.md"><img src="examples/lantern_post/preview/lantern_sway.gif" width="420" alt="Lantern post: lantern swaying in a breeze with fireflies at night"></a>
+
+A realistic hanging lantern post: hewn wooden post and arm on a stone plinth and cobbles, iron fittings,
+and a carriage lantern on a chain. The glass glows, a candle-flicker light rides on the swinging lantern
+bone, and fireflies drift round it. Model, clip, light and particles are one FiveM resource: one
+`ensure`, and every lantern post sways and gets its fireflies by itself.
+
+**2,016 tris · 2 bones · breeze sway loop (auto-play) · PBR wood, iron, stone · point light on a moving bone ·
+firefly particles** — [steps](examples/lantern_post/README.md)
+
+<table>
+  <tr>
+    <td align="center"><img src="examples/lantern_post/preview/still_night.jpg" width="300" alt="Night still"><br><sub>Night</sub></td>
+    <td align="center"><img src="examples/lantern_post/preview/turntable_sheet.jpg" width="500" alt="360 degree turntable"><br><sub>360° turntable with the player</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="examples/lantern_post/preview/lantern_sway_sheet.jpg" width="700" alt="Sway clip frames"><br><sub>Sway clip</sub></td>
   </tr>
 </table>
 
@@ -143,6 +173,18 @@ a combination wrench (booleans for the ring and open ends) and a generic, unbran
 ---
 
 ## Particle effects
+
+### Lantern post fireflies
+
+<a href="examples/lantern_post/README.md"><img src="examples/lantern_post/preview/lantern_sway.gif" width="420" alt="Fireflies around the lantern post"></a>
+
+Fireflies round the lantern: the game's `core/ent_amb_dust_motes` cloned into `lantern_fx.ypt` without
+Catalyst (fewer, longer-lived, yellow-green, and made emissive so they glow at night), merged into the
+lantern post's own resource. The GIF's fireflies are a Blender stand-in; in game they are drifting glow
+motes. Not seen in game yet.
+
+**1 attach point · cloned game effect with `emissive` · same resource as the prop** —
+[steps](examples/lantern_post/README.md) · [how it works](docs/15-particles-ptfx-catalyst-fivem.md)
 
 ### Brewing station steam
 

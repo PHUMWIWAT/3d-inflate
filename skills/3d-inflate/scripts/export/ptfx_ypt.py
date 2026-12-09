@@ -20,6 +20,8 @@ Every tweak is a multiplier on the template's values (1 = unchanged); tint multi
   rate    spawn rate (per second and per metre)      life    particle lifetime
   speed   launch speed                               size    sprite width and height over life
   spread  size of the area particles are born in     alpha   opacity
+  emissive  not a multiplier: the particles' own glow (0 = none, 1-5 typical), so a lit effect
+            stays bright at night (fireflies, embers, sparks); sets the colour's emissive intensity
 Effects keep the template's textures: textures of `core` are referenced (core is always loaded),
 textures embedded in another dictionary are copied in. Rule names are made unique per effect.
 
@@ -206,6 +208,23 @@ def apply_tweaks(spec, er, pr):
             for ax in "xyzw":
                 if v.get(ax) is not None:
                     v.set(ax, fmt(min(max(float(v.get(ax)), 0.0), 1.0)))
+        if "emissive" in spec:
+            set_emissive(c, float(spec["emissive"]))
+
+
+def set_emissive(colour, value):
+    """Replace the colour behaviour's emissive intensity curve with one constant key."""
+    k = colour.find("EmissiveIntensityKFP")
+    if k is None:
+        raise Fail("emissive: this effect's colour behaviour has no EmissiveIntensityKFP")
+    keys = k.find("Keyframes")
+    if keys is None:
+        keys = ET.SubElement(k, "Keyframes")
+    for item in list(keys):
+        keys.remove(item)
+    item = ET.SubElement(keys, "Item")
+    ET.SubElement(item, "KeyframeTime", {"x": "0", "y": "0", "z": "0", "w": "0"})
+    ET.SubElement(item, "KeyframeValue", {"x": fmt(value), "y": fmt(value), "z": "0", "w": "0"})
 
 
 def check_spec(spec):
@@ -227,6 +246,8 @@ def check_spec(spec):
         if "tint" in e and not (isinstance(e["tint"], list) and len(e["tint"]) == 3
                                 and all(isinstance(x, (int, float)) and 0 <= x <= 4 for x in e["tint"])):
             raise Fail(f"{n}: tint must be [r, g, b] multipliers, e.g. [0.85, 1.0, 0.85]")
+        if "emissive" in e and not (isinstance(e["emissive"], (int, float)) and 0 <= e["emissive"] <= 50):
+            raise Fail(f"{n}: emissive must be a number from 0 to 50 (the glow itself, not a multiplier)")
         if "emitters" in e:
             try:
                 re.compile(e["emitters"])
@@ -313,6 +334,8 @@ def build(spec, a, tools):
         tw = ", ".join(f"{t} x{fmt(e[t])}" for t in TWEAKS if t in e)
         if "tint" in e:
             tw += (", " if tw else "") + "tint " + "/".join(fmt(x) for x in e["tint"])
+        if "emissive" in e:
+            tw += (", " if tw else "") + f"emissive {fmt(e['emissive'])}"
         report.append(f"effect {e['name']} <- {e['from']}" + (f" ({tw})" if tw else ""))
 
     for coll in (effs, ems, pts):
