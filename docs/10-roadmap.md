@@ -37,11 +37,21 @@
 - Tested: 5 inflate props exported as a resource, all `RESULT: OK`, re-imported and rendered with
   textures. Later: LODs, shared ytd, primitive collision, ymap placement
 
-## Phase 4 — Sand3D / procedural
-- [ ] Install Sand3D, record the version (at planning time: 1.7.0, Apache-2.0)
-- [ ] Summarize `llms.html`, Assembly Guidelines and API Reference into `references/sand3d/`
-- [ ] Component-based example: lantern (Reservoir / Chimney / Support / Wire Guard / Handle)
-- [ ] `workflows/prop-generation.md`
+## Phase 4 — Sand3D / procedural ✅
+- [x] Install Sand3D, record the version: 1.7.0 (Apache-2.0) in a Python 3.13 venv (no 3.12 build)
+- [x] Summarize `llms.html`, Assembly Guidelines and API Reference into `references/sand3d/`:
+      `assembly-guidelines.md`, `api-reference.md` (generated from the installed package by
+      `scripts/sand3d/api_reference.py`), `materials.md`, next to `overview.md`, `api-usage.md` and
+      117 dataset programs in `examples/`
+- [x] Component-based example: lantern (Reservoir / Chimney / Support / Wire Guard / Handle) —
+      `examples/sand3d_lantern/`: 15 parts, 1,216 tris, `check_mesh.py` PASS, Sollumz `RESULT: OK`
+      with palette texture, emissive glass and a point light
+- [x] `workflows/prop-generation.md`
+- [x] `scripts/blender/sand3d_prepare.py`: Sand3D colours (material, vertex or colour function) →
+      one palette texture with UVs; glowing materials kept for `--emissive auto`
+- The planned `llm-integration`, `geometry-operations`, `mesh-resolution`, `organic-modeling`,
+  `export-workflow` and `dataset-examples` files were folded into the files above (see [03](03-architecture.md))
+- Not done: spawn test of the lantern on a real server
 
 ## Phase 5 — Image-to-3D (optional)
 - [ ] Pick an API, write `scripts/generation/image_to_3d_api.py`
@@ -63,7 +73,7 @@
 |-------|-----|
 | First answer in the original chat | Failed to load on the share page — may contain details not yet included |
 | Image the user uploaded in the chat | Failed to load — unknown what the example image was |
-| Real Sand3D API | Code in [05](05-sand3d-reference.md) is pseudo-code; must be checked against the installed version |
+| ~~Real Sand3D API~~ | Done: checked against sand3d 1.7.0, see `references/sand3d/api-reference.md` |
 | Sollumz headless export | Need to test that all operators can be called via `blender -b` |
 | Sollumz_RDR | Status "under study" |
 | Grok Build / Grok Chat | How they support skills |

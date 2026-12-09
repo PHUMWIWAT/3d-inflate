@@ -212,15 +212,20 @@ Do not force Sand3D onto every modeling task.
 Select the appropriate modeling method based
 on the input image and required object.
 
-Before writing Sand3D code, read `references/sand3d/api-usage.md` for real function names,
-keywords and material presets, and open the closest program in `references/sand3d/examples/`
+Steps from program to FiveM: `workflows/prop-generation.md`. Before writing Sand3D code, read
+`references/sand3d/assembly-guidelines.md` (how a program is laid out), `references/sand3d/api-reference.md`
+(every call of the installed version, real names and defaults) and `references/sand3d/api-usage.md`
+(keywords real programs use), and open the closest program in `references/sand3d/examples/`
 (117 programs: `nature/` plants, rocks and terrain; `objaverse/` everyday props; `articraft/`
 props with moving parts such as doors, drawers, gates and lamps; `cad/` precise mechanical parts).
 Adapt it rather than inventing calls.
 
 - Code is in millimetres; `s3d.export(model, "out/x.glb")` writes metres.
 - Keep `s3d.facets(n, smooth=False)` low for the low-poly look and the triangle budget.
-- The GLB has no UVs: unwrap in Blender before `check_mesh.py` and export.
+- The GLB has no UVs or texture: run `scripts/blender/sand3d_prepare.py` (one palette texture,
+  glowing materials kept for `--emissive auto`) before `check_mesh.py` and export.
+- Preview with `render_preview.py --engine eevee` (workbench shows only flat material colours).
+- Glass and transparency are opaque in game; colours and glow: `references/sand3d/materials.md`.
 - Examples come from the Sand3D datasets by Sandflow (CC BY 4.0); Objaverse, CAD and Articraft
   ones also adapt third-party objects. Keep each file's header: it carries the credit and the
   original object's attribution and licence.
@@ -287,7 +292,10 @@ after the normal steps 1-7: the parted model with each part's origin on its pivo
 | `references/modeling-techniques.md` | Choosing or combining techniques |
 | `references/inflate-workflow.md` | Building from a PNG silhouette |
 | `references/sand3d/overview.md` | Building procedurally with Sand3D |
+| `references/sand3d/assembly-guidelines.md` | Laying out a Sand3D program (head, builders, frames, joints) |
+| `references/sand3d/api-reference.md` | Every Sand3D call of the installed version with its signature |
 | `references/sand3d/api-usage.md` | Writing Sand3D code: real names, keywords, material presets |
+| `references/sand3d/materials.md` | Sand3D colours, glow and lights, and what reaches FiveM |
 | `references/sand3d/examples/README.md` | Finding a real program to adapt (nature, objaverse, articraft, cad) |
 | `references/blender-python.md` | Writing or running Blender scripts |
 | `references/hard-surface.md` | Weapons, tools, machined props; Blender 4.1+/5.x normals, bevel and boolean API |

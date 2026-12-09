@@ -27,6 +27,9 @@ pip install sand3d
 
 | File | Use |
 |------|-----|
+| `assembly-guidelines.md` | How to lay out a program (the official eight rules) and the agent workflow. |
+| `api-reference.md` | Every call of sand3d 1.7.0 with its signature, generated from the package. |
+| `materials.md` | Material presets, colour functions, lights, and what reaches FiveM. |
 | `api-usage.md` | Real function names, how many programs use each, common keywords and one real call. Read before writing Sand3D code, so you do not guess names. |
 | `examples/` | 117 real programs in four folders: `nature/` (41 low-poly plants, rocks, terrain), `objaverse/` (29 everyday props), `articraft/` (35 props with moving parts), `cad/` (12 precise mechanical parts). Open the closest one and adapt it. `examples/README.md` says which folder fits. |
 
@@ -42,11 +45,10 @@ after export; still confirm the size with `scripts/blender/render_preview.py --w
 
 ## What the GLB lacks
 
-The exported GLB has **no UVs** (colours come from materials and colour functions).
-`check_mesh.py` fails it on UVs until you unwrap it in Blender (for example Smart UV Project) and
-give it a texture (`../texture-materials.md`). This skill has no bake script for Sand3D colours
-yet: for now, unwrap and paint or bake by hand in Blender. Geometry checks (manifold, winding, normals, origin) passed on the
-tested sketch.
+The exported GLB has **no UVs and no texture** (colours come from materials and colour functions),
+so the FiveM exporter would write it untextured. Run `scripts/blender/sand3d_prepare.py`: it welds
+each part, bakes every face colour into one palette PNG with UVs, and keeps glowing materials apart
+for `--emissive auto`. Steps: `../../workflows/prop-generation.md`.
 
 ## How a real program is shaped
 
@@ -114,8 +116,9 @@ Lantern
 └── Handle       (carry handle)
 ```
 
-Shape of the code, with function names from `api-usage.md` (millimetres). Tested with sand3d 1.7.0:
-it exports a 168-triangle GLB that passes the geometry checks of `check_mesh.py --type small`.
+A short sketch of the shape (millimetres). The full, tested version with all five components,
+palette texture, glow and FiveM export is `examples/sand3d_lantern/` in the repository
+(1,216 triangles, `check_mesh.py` PASS, Sollumz `RESULT: OK`).
 
 ```python
 import sand3d as s3d

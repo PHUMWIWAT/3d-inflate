@@ -60,6 +60,10 @@ Animated examples, each exported to FiveM. Click a name for the full steps, or o
   with a real purple light bound to a moving bone: [`examples/crystal_altar`](examples/crystal_altar/README.md).
   A tree taller than the player with a wind idle and one light on every glowing apple:
   [`examples/apple_tree`](examples/apple_tree/README.md).
+- **Procedural props with Sand3D** (`sand3d_prepare.py` + `workflows/prop-generation.md`): write the prop
+  as a Sand3D program of named components, turn its colours into one palette texture, keep glowing
+  parts for the emissive shader and a real light, and export. Example:
+  [`examples/sand3d_lantern`](examples/sand3d_lantern/README.md).
 
 ## Supported agents
 
@@ -134,9 +138,9 @@ skills/3d-inflate/           The skill (this is what `npx skills add` installs)
   SKILL.md                   Skill entry point (instructions the agent reads)
   agents/openai.yaml         OpenAI Codex metadata
   references/                Detailed guides loaded on demand (inflate, FiveM, RedM, QC, scale ped)
-  references/sand3d/         Sand3D guide, real API usage, 41 example programs
-  scripts/blender/           inflate_from_png.py, render_preview.py
-  scripts/sand3d/            dataset_tool.py (maintainers: search the Sand3D dataset, rebuild references)
+  references/sand3d/         Sand3D guide, assembly rules, API reference, materials, 117 example programs
+  scripts/blender/           inflate_from_png.py, render_preview.py, sand3d_prepare.py, ...
+  scripts/sand3d/            dataset_tool.py, api_reference.py (maintainers: dataset search, rebuild references)
   scripts/export/            sollumz_export_ydr.py, dds.py (BC1 DDS writer)
   scripts/validation/        check_mesh.py
   templates/fivem/           fxmanifest.lua and spawn-test client script

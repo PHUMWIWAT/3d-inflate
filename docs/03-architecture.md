@@ -56,16 +56,12 @@
 │   ├── redm-assets.md
 │   ├── quality-control.md
 │   └── sand3d/
-│       ├── overview.md
-│       ├── llm-integration.md
-│       ├── api-reference.md
-│       ├── assembly-guidelines.md
-│       ├── geometry-operations.md
-│       ├── materials.md
-│       ├── organic-modeling.md
-│       ├── mesh-resolution.md
-│       ├── export-workflow.md
-│       └── dataset-examples.md
+│       ├── overview.md             # what, when, install, units, path to the game
+│       ├── assembly-guidelines.md  # llms.html workflow + the eight assembly rules + organic forms
+│       ├── api-reference.md        # every call of the installed version (generated)
+│       ├── api-usage.md            # how often real programs use each call, keywords
+│       ├── materials.md            # presets, colour functions, lights → FiveM
+│       └── examples/               # 117 dataset programs (nature, objaverse, articraft, cad)
 │
 ├── workflows/
 │   ├── image-to-3d.md
@@ -115,8 +111,8 @@
 
 | Folder | Example scripts |
 |--------|-----------------|
-| `blender/` | `inflate_from_png.py`, `decimate.py`, `make_lods.py`, `bake_texture.py` |
-| `generation/` | `sand3d_build.py`, `image_to_3d_api.py` |
+| `blender/` | `inflate_from_png.py`, `sand3d_prepare.py`, `decimate.py`, `make_lods.py`, `bake_texture.py` |
+| `generation/` | `image_to_3d_api.py` (Sand3D programs run on their own; `blender/sand3d_prepare.py` takes their GLB on) |
 | `export/` | `export_glb.py`, `sollumz_export_ydr.py`, `pack_ytd.py` |
 | `validation/` | `check_mesh.py` (tri count, non-manifold, normals, UV), `check_resource.py` |
 
