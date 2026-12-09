@@ -1,6 +1,7 @@
 # 15 — Particle Effects (PTFX) for FiveM with Cfx Catalyst
 
-> Status: **research notes, written before any implementation**, for review.
+> Status: research notes (§1–§9, §11) plus the **implementation in the skill (§10)**: attach points on
+> models, sprite textures and a FiveM resource generator, tested offline; **not yet tested in game**.
 > Scope: **FiveM (GTA V) first.** RedM is noted at the end only.
 
 ## Sources and how sure each part is
@@ -297,15 +298,27 @@ evolution to thin out far effects, keep Light and Fog Volume behaviors for hero 
 
 | Step | Who does it |
 |---|---|
-| Sprite / sprite-sheet `.dds` textures | **Skill** (image generation or Blender renders → DDS) |
+| Sprite / sprite-sheet `.dds` textures | **Skill** — `scripts/textures/ptfx_sprite.py` (§10) |
 | Mesh particles `.ydr` | **Skill** (Blender + Sollumz, existing pipeline) |
+| Where the effect sits on a model | **Skill** — `ptfx_*` empties → `ptfx_points.py` / `sollumz_export_ydr.py` (§10) |
 | Effect graph `.ypt` | **User in Catalyst** for now (no automation API) |
-| FiveM resource (`fxmanifest.lua`, `client.lua`, folders) | **Skill** (template generator) |
+| FiveM resource (`fxmanifest.lua`, `client.lua`, folders) | **Skill** — `fivem_ptfx_resource.py` (§10) |
 | Clip regions `ptxclipregions.dat` | Avoid until the FiveM streaming question is answered |
+
+### Why not the `.ytyp` particle extension
+
+A `.ytyp` archetype can carry a particle extension (`CExtensionDefParticleEffect`), and the installed
+Sollumz 2.9 can write one (`archetype.new_extension("CExtensionDefParticleEffect")`, fields `fx_name`,
+`fx_type`, `offset_position`, `offset_rotation`, `bone_tag`, `scale`, `probability`, `flags`, `color`).
+It would make the game start the effect on every copy of a prop with no script. But it stores only an
+**effect name, no dictionary**, and as far as we know the game resolves that name through its own
+entity-effect table, not through a streamed `.ypt`. Whether a custom Catalyst effect can be used that way
+in FiveM is unknown, so the skill uses the script route (natives with an explicit dictionary) and keeps
+the extension as an open question.
 
 ---
 
-## 9. Open questions (to answer before implementation)
+## 9. Open questions
 
 1. **`.ctlst` format** — is it JSON/XML we could generate or patch? (Needs one saved sample project to inspect.)
 2. **`ptxclipregions.dat` in FiveM** — can a resource stream a replacement safely, and does it clash with other
@@ -315,10 +328,48 @@ evolution to thin out far effects, keep Light and Fog Volume behaviors for hero 
 4. **Natives** — confirm the list in §5 (names, argument order) against the FiveM native reference.
 5. **Networking pattern** — networked natives vs. event fan-out for our use cases.
 6. **Should the skill produce `.ypt` itself** (e.g. via CodeWalker XML → YPT) or always hand off to Catalyst?
+7. **`.ytyp` particle extension with a custom dictionary** — can `CExtensionDefParticleEffect` play a
+   streamed Catalyst effect in FiveM (no script needed)? See §8.
+8. **Bone-space offsets** — does an offset measured in the Blender bone's rest frame land in the same
+   place on the GTA bone after the Sollumz export (animated props)?
 
 ---
 
-## 10. RedM (later)
+## 10. Implementation in the skill (particles on models)
+
+Agent-facing guide: `skills/3d-inflate/references/fivem-particles.md`. Pipeline:
+
+```
+model (.blend/.glb) with ptfx_* empties ──► sollumz_export_ydr.py ──► stream/<prop>.ydr + ptfx/<prop>.ptfx.json
+                                         └► ptfx_points.py (rigs, weapons, vehicles, peds) ──► <model>.ptfx.json
+ptfx_sprite.py ──► <sprite>.dds (BC3) ──► user builds the effect in Catalyst ──► <dict>_legacy/_enhanced.ypt
+*.ptfx.json + --attach + .ypt ──► fivem_ptfx_resource.py ──► FiveM resource (config.lua + client.lua)
+```
+
+| File | What it does |
+|---|---|
+| `scripts/blender/ptfx_points.py` | Attach points = empties named `ptfx_*` (+Z = effect up) with custom properties `effect`, `dict`, `scale`, `loop`, `interval`, `range`, `color`, `alpha`, `ped_bone`, `evo_<name>`. `add_point()` for build scripts; CLI writes `<model>.ptfx.json` (`3d-inflate-ptfx/1`). Points parented to a bone are stored in that bone's space with the bone name |
+| `scripts/export/sollumz_export_ydr.py` | Reads the points before joining the meshes and writes `<resource>/ptfx/<name>.ptfx.json` (or next to the `.ydr`). New flags `--ptfx-dict`, `--ptfx-effect` |
+| `scripts/textures/ptfx_sprite.py` | Procedural starter sprites (`soft`, `spark`, `ring`, `smoke`) or a power-of-two sprite sheet from frames; PNG + BC3 `.dds` + JSON with the Catalyst clip-region settings; `--additive` for Add blending |
+| `scripts/export/dds.py` | New `write_bc3_dds()` (DXT5, smooth alpha) next to BC1; CLI `--alpha` |
+| `scripts/export/fivem_ptfx_resource.py` | Resource: `.ypt` to `stream/` or `stream_enhanced/` by suffix, `config.lua` from the points and `--attach` specs (`TARGET:MODEL:DICT/EFFECT[@x,y,z][~rot][#bone][*scale][!]`), `client.lua`, optional test commands, `dependency` on the prop resource |
+| `templates/fivem/client_ptfx.lua` | Runtime: scans `CObject`/`CVehicle`/`CPed` pools and held weapons near the player, starts looped effects on entity / entity bone / ped bone, replays one-shots, stops on range or delete, applies colour/alpha/evolutions; exports `PlayOnEntity`, `PlayAtCoord`, `StartOnEntity`, `Stop`, `SetEvolution`; `/ptfx_debug` markers |
+| `templates/fivem/client_ptfx_test.lua` | `/ptfx`, `/ptfx_once`, `/ptfx_hand`, `/ptfx_stop`, `/ptfx_list` |
+| `tests/run_ptfx_tests.py` | 21 cases: BC3 decoded by Pillow, sprites, resource layout and config, bad specs, points from `.glb` extras and a bone in `.blend`, Sollumz export writing the JSON |
+
+Targets: `object` (props, by model), `vehicle` (by model, bones by name such as `exhaust`), `ped` (by
+model, or `player` for every player ped; ped bone ids), `weapon` (the weapon object a ped holds, by
+weapon model such as `w_me_clawhammer`).
+
+**Verified:** all of the above offline (tests pass; the Sollumz export still reads back OK with points in
+the file). **Not verified in game:** that effects appear at the right place, bone-space offsets on
+animated props, the one-shot-on-entity-bone fallback (plays at the bone position, offset ignored),
+`stream_enhanced`, and the argument lists of the networked natives. No Lua interpreter was available,
+so the Lua files were not syntax-checked by a parser.
+
+---
+
+## 11. RedM (later)
 
 Catalyst only contains **GTA V** types (`rage::gta5::*`) and looks for `GTA5.exe` / `GTA5_Enhanced.exe`.
 It does **not** target RDR2/RedM. RedM particle work needs separate research (different asset names and tools).

@@ -32,6 +32,11 @@ Gun_Main_Bone, the same bones, tags and flags as working add-on weapons) with th
 weighted to Gun_Main_Bone. The model must be in the weapon pose (scripts/blender/weapon_pose.py:
 origin at the grip, head along +Z). See references/fivem-weapons.md.
 
+Particles: empties named ptfx_* in the input are particle attach points (scripts/blender/ptfx_points.py).
+They are not part of the drawable; their positions go to <name>.ptfx.json (next to the .ydr with
+--out, in <resource>/ptfx/ with --resource) for scripts/export/fivem_ptfx_resource.py. --ptfx-dict /
+--ptfx-effect fill in points without their own 'dict' / 'effect' property. See docs/15.
+
 Exit code: 0 = exported and verified, 1 = exported with problems (see output), 2 = error.
 The Blender user preferences are never saved.
 """
@@ -50,8 +55,10 @@ import numpy as np
 from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))
 from dds import write_bc1_dds  # noqa: E402
 import sollumz_lights as lights  # noqa: E402
+import ptfx_points  # noqa: E402
 
 SOLLUMZ = "bl_ext.user_default.sollumz"
 TEMPLATE_MANIFEST = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
@@ -111,6 +118,8 @@ def parse_args():
     p.add_argument("--weapon-skeleton", action="store_true",
                    help="add the melee weapon skeleton (Gun_Root, Gun_GripR, Gun_Main_Bone) for an "
                         "add-on weapon; the model must be in the weapon pose (weapon_pose.py)")
+    p.add_argument("--ptfx-dict", help="particle dictionary for ptfx_* attach points without a 'dict' property")
+    p.add_argument("--ptfx-effect", help="particle effect for ptfx_* attach points without an 'effect' property")
     lights.add_args(p)
     a = p.parse_args(argv)
     lights.validate(p, a)
@@ -630,6 +639,12 @@ def main():
 
     clear_scene()
     meshes = import_model(os.path.abspath(a.input))
+    # particle attach points must be read before join_and_apply deletes every other object
+    try:
+        ptfx = ptfx_points.collect(model=a.name, target="weapon" if a.weapon_skeleton else "object",
+                                   default_dict=a.ptfx_dict, default_effect=a.ptfx_effect)
+    except ValueError as e:
+        fail(f"ptfx attach point: {e}")
     ob = join_and_apply(meshes, a.name)
     tris_in = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     dims = tuple(ob.dimensions)
@@ -711,6 +726,12 @@ def main():
             if any(n.startswith("texture ") for n in notes) and not textured:
                 problems.append("texture missing in the read-back .ydr")
         manifest = write_manifest(os.path.abspath(a.resource), a.test_command) if a.resource else None
+        if ptfx["attachments"]:
+            pdir = os.path.join(os.path.abspath(a.resource), "ptfx") if a.resource else out_dir
+            ppath = os.path.join(pdir, f"{a.name}.ptfx.json")
+            ptfx_points.write(ppath, ptfx)
+            notes += ptfx_points.summary(ptfx)
+            written.append(ppath)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

@@ -289,6 +289,22 @@ after the normal steps 1-7: the parted model with each part's origin on its pivo
 - Everything (routes, spec format, bone IDs, CodeWalker, test commands, RedM limits):
   `references/rigging-animation.md`. Example: `examples/animated_chest/` in the repo.
 
+## Particles (PTFX)
+
+Only when the user wants an effect on a model (smoke, fire, sparks, steam, glow dust). FiveM only.
+
+- Mark where it plays with empties named `ptfx_<label>` (Single Arrow, +Z = up), custom properties
+  `effect` and `dict` (`scripts/blender/ptfx_points.py` → `add_point(...)` in build scripts).
+  `sollumz_export_ydr.py` writes them to `<resource>/ptfx/<name>.ptfx.json`; for rigs, posed weapons,
+  vehicles and peds run `ptfx_points.py` on the final file.
+- The effect itself (`.ypt`) is made by the user in **Cfx Catalyst**; the agent can make its sprite
+  textures (`scripts/textures/ptfx_sprite.py`, BC3 `.dds`) and must hand over the exact dictionary
+  and effect names.
+- Then `scripts/export/fivem_ptfx_resource.py --points ... --ypt ... --test-command` builds the resource
+  that attaches the effects in game (also `--attach` for vehicles, peds, players, weapons by name).
+- Everything (properties, attach spec, bone ids, test commands, what is unverified):
+  `references/fivem-particles.md`.
+
 ## References
 
 | File | Read when |
@@ -309,6 +325,7 @@ after the normal steps 1-7: the parted model with each part's origin on its pivo
 | `references/quality-control.md` | Before delivering any asset |
 | `references/fivem-assets.md` | Exporting to FiveM |
 | `references/fivem-weapons.md` | Making a FiveM add-on weapon (YDR + weapon metas from a template) |
+| `references/fivem-particles.md` | Particle effects (PTFX) on props, vehicles, peds, weapons: attach points, sprites, Catalyst, resource |
 | `references/redm-assets.md` | Exporting to RedM |
 | `references/rigging-animation.md` | Bones, skeletons, rigging, animation clips (YCD), ped animations, CodeWalker |
 | `references/scale/README.md` | Checking real-world size |
