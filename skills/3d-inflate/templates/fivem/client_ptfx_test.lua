@@ -3,7 +3,9 @@
 --   /ptfx_once <dict> <effect> [scale]  play a one-shot effect there instead
 --   /ptfx_hand <dict> <effect> [scale]  looped effect on your right hand (ped bone 57005)
 --   /ptfx_stop                      stop the effects started with these commands
---   /ptfx_list                      print the attachments from config.lua
+--   /ptfx_list                      print the attachments from config.lua (with their numbers)
+--   /ptfx_set <n> <effect|dict/effect> [scale]  swap attachment n's effect live, to try effects in place
+--                                   (lasts until the resource restarts; copy the winner into config.lua)
 --   /ptfx_debug                     (client_ptfx.lua) markers at every active attach point
 
 local res = GetCurrentResourceName()
@@ -55,7 +57,23 @@ end, false)
 
 RegisterCommand('ptfx_list', function()
     for i, a in ipairs(Config.Attachments) do
-        print(('[ptfx] %d: %s %s -> %s/%s%s%s'):format(i, a.target, a.model, a.dict, a.effect,
-            a.bone and (' bone ' .. a.bone) or '', a.ped_bone and (' ped bone ' .. a.ped_bone) or ''))
+        print(('[ptfx] %d: %s %s -> %s/%s scale %s%s%s'):format(i, a.target, a.model, a.dict, a.effect,
+            tostring(a.scale or 1.0), a.bone and (' bone ' .. a.bone) or '',
+            a.ped_bone and (' ped bone ' .. a.ped_bone) or ''))
     end
+end, false)
+
+RegisterCommand('ptfx_set', function(_, args)
+    local i, fx = tonumber(args[1] or ''), args[2]
+    local a = i and Config.Attachments[i]
+    if not a or not fx then
+        print('usage: /ptfx_set <n from /ptfx_list> <effect or dict/effect> [scale]')
+        return
+    end
+    local d, e = fx:match('^([^/]+)/(.+)$')
+    if d then a.dict, a.effect = d, e else a.effect = fx end
+    if args[3] then a.scale = (tonumber(args[3]) or a.scale) + 0.0 end
+    exports[res]:RestartAll()
+    print(('[ptfx] %d now %s/%s scale %s (live only: put it in config.lua to keep it)'):format(i, a.dict, a.effect,
+        tostring(a.scale)))
 end, false)

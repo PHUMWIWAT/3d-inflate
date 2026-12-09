@@ -150,8 +150,9 @@ a combination wrench (booleans for the ring and open ends) and a generic, unbran
 
 Steam over the cauldron and a thin wisp from the retort flask. Two `ptfx_*` attach points are placed
 from the model itself (the brew surface and the flask mouth). A generated FiveM resource plays the game's
-`core/ent_amb_steam` there on every brewing station near the player. The GIF is a Blender particle
-preview of the placement; the in-game steam is GTA V's own effect.
+`core/ent_amb_steam` there on every brewing station near the player; tested in game, the effects sit
+exactly on the attach points. The GIF is a Blender particle preview of the placement only: the game's
+`ent_amb_steam` is a much thinner, straighter plume.
 
 **2 attach points · game effect `core/ent_amb_steam` · no `.ypt` needed** —
 [steps](examples/brewing_station/README.md#steam-particle-effects) · [how it works](docs/15-particles-ptfx-catalyst-fivem.md)

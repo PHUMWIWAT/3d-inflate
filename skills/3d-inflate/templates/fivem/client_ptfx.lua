@@ -215,6 +215,8 @@ end)
 exports('StartOnEntity', function(dict, effect, entity, opts) return startLooped(dict, effect, entity, opts or {}) end)
 exports('Stop', function(handle) if handle and DoesParticleFxLoopedExist(handle) then StopParticleFxLooped(handle, false) end end)
 exports('SetEvolution', function(handle, name, value) SetParticleFxLoopedEvolution(handle, name, value + 0.0, false) end)
+-- stop every running attachment; the next scan starts them again from Config.Attachments (after edits)
+exports('RestartAll', function() for key in pairs(active) do stop(key) end end)
 
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end

@@ -56,8 +56,10 @@ the game's own effect `core/ent_amb_steam`, so the resource works without making
 
 ![steam preview](preview/ptfx_steam.gif)
 
-The GIF is a **Blender preview** (Cycles particles standing in for the steam) that shows where and
-how big the effect sits. In game the steam is GTA V's `ent_amb_steam`, which looks different.
+The GIF is a **Blender preview** (Cycles particles standing in for the steam) that shows where the
+effect sits. It is **not** what `ent_amb_steam` looks like: tested in game, that is a thin, straight
+vent plume (at scale 0.35 a narrow column), while the GIF shows a full billowing steam. To get close to
+the GIF, try other game effects in place with `/ptfx_set` (below) or build the steam in Catalyst.
 
 | Point | Position (m) | Effect | Scale |
 |---|---|---|---|
@@ -84,10 +86,24 @@ Both exports end with `RESULT: OK` (the prop still reads back with 4,408 tris; t
 part of the mesh). The effect name `ent_amb_steam` is in the `core` dictionary according to a public
 dump of GTA V's particle names.
 
-In game (not tested yet): `ensure brewing_props`, `ensure brewing_fx`, `/spawnprop brewing_station`,
-then `/ptfx_debug` shows pink markers at the two points. If the steam is too big or too small, change
-`scale` in `out/brewing_fx/config.lua`. For a custom steam made in Catalyst, set `dict` and `effect`
-on the points and add `--ypt` to the resource command.
+**Tested in game (FiveM):** `ensure brewing_props`, `ensure brewing_fx`, `/spawnprop brewing_station`.
+Both effects play, and `/ptfx_debug` puts its pink markers exactly on the brew surface and the flask
+mouth, so the attach points line up with the model. The steam itself is the thin `ent_amb_steam` plume.
+
+Trying other looks on the spot (live, until the resource restarts; `/ptfx_list` gives the numbers):
+
+```text
+/ptfx_set 1 ent_amb_steam 1.0
+/ptfx_set 1 ent_amb_steam_vent_round 0.6
+/ptfx_set 1 ent_amb_foundry_steam 0.3
+/ptfx_set 1 ent_amb_steam_pipe_hvy 0.5
+/ptfx_set 1 ent_amb_smoke_general 0.3
+```
+
+All five names are in `core` according to the public dump; how each looks is untested. Put the one you
+like into `dict`/`effect`/`scale` in `out/brewing_fx/config.lua` (or on the points, and rebuild). For a
+steam that really looks like the GIF, build it in Catalyst, set `dict` and `effect` on the points and
+add `--ypt` to the resource command.
 
 ## Parts and pivots
 

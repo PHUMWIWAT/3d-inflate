@@ -112,7 +112,8 @@ python scripts/export/fivem_ptfx_resource.py --resource out/my_fx \
 
 `ensure my_props` then `ensure my_fx` in `server.cfg`. Spawn the prop (`/spawnprop`), then:
 `/ptfx_debug` (pink markers at attach points), `/ptfx <dict> <effect>` (try an effect in front of
-you), `/ptfx_hand <dict> <effect>`, `/ptfx_list`, `/ptfx_stop`.
+you), `/ptfx_hand <dict> <effect>`, `/ptfx_list`, `/ptfx_set <n> <effect|dict/effect> [scale]` (swap
+attachment n live, to choose an effect where it will play), `/ptfx_stop`.
 
 ## Worked example
 
@@ -129,6 +130,9 @@ Eevee does not give particle age to materials). Always call such a GIF a preview
 - Effects are client-side; the generated resource runs on every client, so all nearby players see
   attachments. One-shots from `PlayOnEntity` are local unless `networked = true`.
 - Keep particle budgets low: few emitters, short lifetimes, ranges of 30-60 m.
+- Verified in game: prop attach points (offsets from the model origin) and looped game effects.
+  A Blender preview shows placement only, never the look: game effects differ (`ent_amb_steam` is a
+  thin plume). To pick a look, have the user try names in place with `/ptfx_set <n> <effect> [scale]`.
 - Not verified in game yet (say so): bone-space offsets on animated props, the one-shot-on-bone
   fallback (plays at the bone position without offset), `stream_enhanced`, and the exact argument
   lists of the networked natives.

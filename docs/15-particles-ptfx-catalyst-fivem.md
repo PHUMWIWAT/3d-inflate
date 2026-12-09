@@ -1,7 +1,8 @@
 # 15 — Particle Effects (PTFX) for FiveM with Cfx Catalyst
 
 > Status: research notes (§1–§9, §11) plus the **implementation in the skill (§10)**: attach points on
-> models, sprite textures and a FiveM resource generator, tested offline; **not yet tested in game**.
+> models, sprite textures and a FiveM resource generator, tested offline and **in game for a prop**
+> (brewing station: effects play at the attach points).
 > Scope: **FiveM (GTA V) first.** RedM is noted at the end only.
 
 ## Sources and how sure each part is
@@ -362,10 +363,15 @@ model, or `player` for every player ped; ped bone ids), `weapon` (the weapon obj
 weapon model such as `w_me_clawhammer`).
 
 **Verified:** all of the above offline (tests pass; the Sollumz export still reads back OK with points in
-the file). **Not verified in game:** that effects appear at the right place, bone-space offsets on
+the file). **Verified in game (FiveM, 2026-12-09):** the brewing station example. The generated resource
+loads, the Lua runs, looped `core/ent_amb_steam` plays on a prop spawned with `/spawnprop`, and the
+`/ptfx_debug` markers sit exactly on the brew surface and the flask mouth. So entity-space offsets from
+Blender (origin at the bottom centre, Z up) match the game. Lesson: a Blender particle preview shows
+placement, not the look; `ent_amb_steam` is a thin vent plume, far thinner than the preview.
+`/ptfx_set <n> <effect> [scale]` swaps an attachment's effect live to try game effects in place.
+**Not verified in game:** bone-space offsets on
 animated props, the one-shot-on-entity-bone fallback (plays at the bone position, offset ignored),
-`stream_enhanced`, and the argument lists of the networked natives. No Lua interpreter was available,
-so the Lua files were not syntax-checked by a parser.
+`stream_enhanced`, and the argument lists of the networked natives.
 
 ---
 
