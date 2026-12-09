@@ -1,0 +1,23 @@
+{
+  "dict": "brew_fx",
+  "effects": [
+    {
+      "name": "brew_cauldron_steam",
+      "from": "core/ent_amb_cluckb_steam",
+      "emitters": "^ent_amb_cluckb_steam$",
+      "size": 0.3,
+      "spread": 0.25,
+      "speed": 0.6,
+      "rate": 0.8,
+      "life": 0.8,
+      "tint": [0.9, 1.0, 0.9]
+    },
+    {
+      "name": "brew_flask_wisp",
+      "from": "core/ent_amb_dry_ice_vent",
+      "size": 0.35,
+      "rate": 0.6,
+      "alpha": 0.8
+    }
+  ]
+}

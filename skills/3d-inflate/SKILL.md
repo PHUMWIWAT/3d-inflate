@@ -297,9 +297,10 @@ Only when the user wants an effect on a model (smoke, fire, sparks, steam, glow 
   `effect` and `dict` (`scripts/blender/ptfx_points.py` → `add_point(...)` in build scripts).
   `sollumz_export_ydr.py` writes them to `<resource>/ptfx/<name>.ptfx.json`; for rigs, posed weapons,
   vehicles and peds run `ptfx_points.py` on the final file.
-- The effect itself (`.ypt`) is made by the user in **Cfx Catalyst**; the agent can make its sprite
-  textures (`scripts/textures/ptfx_sprite.py`, BC3 `.dds`) and must hand over the exact dictionary
-  and effect names.
+- The effect itself (`.ypt`): the agent builds it with `scripts/export/ptfx_ypt.py` (needs CodeWalker
+  and the user's GTA V): `search` the game for a similar effect, write a JSON spec that clones it under
+  new names with size/rate/life/speed/spread/alpha/tint multipliers, `build` → `<dict>.ypt`.
+  Fully new looks (own textures, new behaviours) stay with the user in **Cfx Catalyst**.
 - Then `scripts/export/fivem_ptfx_resource.py --points ... --ypt ... --test-command` builds the resource
   that attaches the effects in game (also `--attach` for vehicles, peds, players, weapons by name).
 - Everything (properties, attach spec, bone ids, test commands, what is unverified):

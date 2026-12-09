@@ -153,6 +153,42 @@ def test_resource(out):
     case("--override rejects an unknown label", r.returncode == 2 and "labels: steam" in r.stderr)
 
 
+def test_ypt_spec():
+    sys.path.insert(0, os.path.join(ROOT, "skills", "3d-inflate", "scripts", "export"))
+    import ptfx_ypt
+    good = {"dict": "my_fx", "effects": [{"name": "my_steam", "from": "core/ent_amb_dry_ice_vent", "size": 0.5,
+                                          "tint": [1, 0.9, 0.9], "emitters": "dry_ice"}]}
+    bad = [{"dict": "My-FX", "effects": good["effects"]},
+           {"dict": "my_fx", "effects": [{"name": "a", "from": "ent_amb_steam"}]},
+           {"dict": "my_fx", "effects": [{"name": "a", "from": "core/x", "size": 0}]},
+           {"dict": "my_fx", "effects": [{"name": "a", "from": "core/x", "tint": [1, 1]}]},
+           {"dict": "my_fx", "effects": [{"name": "a", "from": "core/x"}, {"name": "a", "from": "core/y"}]}]
+    errors = 0
+    try:
+        ptfx_ypt.check_spec(good)
+    except ptfx_ypt.Fail:
+        errors += 1
+    for b in bad:
+        try:
+            ptfx_ypt.check_spec(b)
+            errors += 1
+        except ptfx_ypt.Fail:
+            pass
+    case("ypt spec validation", errors == 0, f"{errors} wrong")
+
+
+def test_ypt_build(out, codewalker):
+    """Needs CodeWalker and the game: builds the brewing station spec and reads it back."""
+    spec = os.path.join(ROOT, "examples", "brewing_station", "brew_fx.spec.json")
+    r = run([sys.executable, os.path.join(ROOT, "skills", "3d-inflate", "scripts", "export", "ptfx_ypt.py"),
+             "--codewalker", codewalker, "--cache", os.path.join(ROOT, "out", "ptfx_cache"),
+             "build", spec, "--out", os.path.join(out, "ypt")])
+    ypt = os.path.join(out, "ypt", "brew_fx.ypt")
+    ok = r.returncode == 0 and "read back OK" in r.stdout and os.path.isfile(ypt) \
+        and open(ypt, "rb").read(4) == b"RSC7"
+    case("ypt built with CodeWalker from a game template", ok, (r.stderr or r.stdout).strip()[-300:])
+
+
 def find_blender(arg):
     for cand in (arg, os.environ.get("BLENDER"), shutil.which("blender"), STEAM):
         if cand and os.path.isfile(cand):
@@ -225,11 +261,18 @@ def main():
     p.add_argument("--out", default=os.path.join(ROOT, "tests", "out", "ptfx"))
     p.add_argument("--no-blender", action="store_true")
     p.add_argument("--no-sollumz", action="store_true")
+    p.add_argument("--codewalker", help="CodeWalker folder for the .ypt build case (else CODEWALKER_DIR)")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
     test_bc3(a.out)
     test_sprites(a.out)
     test_resource(a.out)
+    test_ypt_spec()
+    cw = a.codewalker or os.environ.get("CODEWALKER_DIR")
+    if cw and os.path.isfile(os.path.join(cw, "CodeWalker.Core.dll")):
+        test_ypt_build(a.out, cw)
+    else:
+        print("SKIP  ypt build (set CODEWALKER_DIR or --codewalker; needs GTA V)")
     if not a.no_blender:
         blender = find_blender(a.blender)
         if blender:

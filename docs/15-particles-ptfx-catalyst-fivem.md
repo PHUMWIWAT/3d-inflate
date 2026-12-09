@@ -1,7 +1,8 @@
 # 15 — Particle Effects (PTFX) for FiveM with Cfx Catalyst
 
 > Status: research notes (§1–§9, §11) plus the **implementation in the skill (§10)**: attach points on
-> models, sprite textures and a FiveM resource generator, tested offline and **in game for a prop**
+> models, sprite textures, `.ypt` building through CodeWalker (§12) and a FiveM resource generator,
+> tested offline and **in game for a prop**
 > (brewing station: effects play at the attach points).
 > Scope: **FiveM (GTA V) first.** RedM is noted at the end only.
 
@@ -302,7 +303,7 @@ evolution to thin out far effects, keep Light and Fog Volume behaviors for hero 
 | Sprite / sprite-sheet `.dds` textures | **Skill** — `scripts/textures/ptfx_sprite.py` (§10) |
 | Mesh particles `.ydr` | **Skill** (Blender + Sollumz, existing pipeline) |
 | Where the effect sits on a model | **Skill** — `ptfx_*` empties → `ptfx_points.py` / `sollumz_export_ydr.py` (§10) |
-| Effect graph `.ypt` | **User in Catalyst** for now (no automation API) |
+| Effect graph `.ypt` | **Skill** — `ptfx_ypt.py` clones and tunes game effects through CodeWalker (§12); fully new effects: **user in Catalyst** |
 | FiveM resource (`fxmanifest.lua`, `client.lua`, folders) | **Skill** — `fivem_ptfx_resource.py` (§10) |
 | Clip regions `ptxclipregions.dat` | Avoid until the FiveM streaming question is answered |
 
@@ -328,7 +329,8 @@ the extension as an open question.
    `stream_enhanced/`.
 4. **Natives** — confirm the list in §5 (names, argument order) against the FiveM native reference.
 5. **Networking pattern** — networked natives vs. event fan-out for our use cases.
-6. **Should the skill produce `.ypt` itself** (e.g. via CodeWalker XML → YPT) or always hand off to Catalyst?
+6. ~~Should the skill produce `.ypt` itself?~~ **Answered: yes, by cloning game effects through
+   CodeWalker** (§12). Still open: whether a dictionary with its own textures and clip regions works.
 7. **`.ytyp` particle extension with a custom dictionary** — can `CExtensionDefParticleEffect` play a
    streamed Catalyst effect in FiveM (no script needed)? See §8.
 8. **Bone-space offsets** — does an offset measured in the Blender bone's rest frame land in the same
@@ -374,6 +376,46 @@ animated props, the one-shot-on-entity-bone fallback (plays at the bone position
 `stream_enhanced`, and the argument lists of the networked natives.
 
 ---
+
+## 12. Building `.ypt` without Catalyst (CodeWalker)
+
+Found 2026-12-09: `CodeWalker.Core.dll` (CodeWalker 30, .NET Framework 4.7.2) loads straight into
+Windows PowerShell 5.1 and has the whole particle path, no window needed:
+
+| Step | CodeWalker API |
+|---|---|
+| Read the game archives | `GTA5Keys.LoadFromPath(gtaFolder, "")`, `RpfManager.Init(gtaFolder, …)` |
+| Game `.ypt` → XML | `entry.File.ExtractFile(entry)`, `YptFile.Load(bytes, entry)`, `YptXml.GetXml(ypt, folder)` |
+| XML → `.ypt` | `XmlMeta.GetYptData(xmlDocument, folder)` (`.dds` files next to the XML) |
+| Loose `.ypt` → XML | `RpfFile.CreateResourceFileEntry(ref bytes, 0)`, `ResourceBuilder.Decompress`, then as above |
+
+Checks: `cut_bigscore.ypt` from the game went XML → `.ypt` → XML with **zero** differing lines. The
+game has 1,731 `.ypt` (all particle dictionaries in `x64d.rpf\data\effects\ptfx.rpf`; `core.ypt` has
+895 effects, 43 MB of XML).
+
+What the XML shows (it is the same model as Catalyst, §2): `EffectRuleDictionary` (effects, each
+with `EventEmitters` naming an `EmitterRule` and a `ParticleRule`), `EmitterRuleDictionary` (spawn
+keyframes `ptxEmitterRule:m_spawnRateOverTimeKFP`, `m_particleLifeKFP`, `m_speedScalarKFP`…; creation
+and target domains), `ParticleRuleDictionary` (shader `ptfx_sprite` + technique such as
+`RGBA_lit_soft`, `AllBehaviours` with `Size` `WhdMin/MaxKFP` in metres, `Colour` `RGBAMin/MaxKFP`,
+`ShaderVars` with `TextureName` and `ExternalReference`), `DrawableDictionary`, `TextureDictionary`.
+Keyframe values carry min in `x` and max in `y`. Most script dictionaries (`scr_*`) use `core`
+textures with `ExternalReference value="1"`, so a new dictionary can do the same: `core` is resident.
+
+Approach in the skill (`scripts/export/ptfx_ypt.py` + `codewalker_ypt.ps1`): **clone and tune**. A JSON
+spec names game effects as templates; the tool copies each effect with its rules under new unique
+names (rule names are global, so no reuse of game names), fixes `RefCount`, multiplies size, spawn
+rate, life, speed, birth area, alpha and colour, builds the `.ypt` and reads it back. Writing effects
+from nothing is not attempted: every field then comes from a working game effect.
+
+Brewing station: `examples/brewing_station/brew_fx.spec.json` →
+`brew_cauldron_steam` from `core/ent_amb_cluckb_steam` (the Cluckin' Bell factory vat steam, only its
+steam layer, scaled to the 0.4 m pot) and `brew_flask_wisp` from `core/ent_amb_dry_ice_vent`.
+Built and read back OK (3.4 KB); **not yet seen in game**.
+
+Limits: Legacy only (gen9 Enhanced `.ypt` is a different format; CodeWalker 30 writes gen8);
+textures only from the templates; the game's XML is Rockstar content and stays in the user's
+`out/ptfx_cache/`, never in the repo.
 
 ## 11. RedM (later)
 

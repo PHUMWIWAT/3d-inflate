@@ -10,13 +10,51 @@ Background, Catalyst and what is verified: `docs/15-particles-ptfx-catalyst-five
 |---|---|---|
 | Sprite textures (`.dds`, BC3 with alpha) | `scripts/textures/ptfx_sprite.py` | Starter sprites or a sheet from frames |
 | Mesh particles (debris, leaves, shells) | normal prop pipeline → `.ydr` | Keep them tiny (tens of triangles) |
-| The effect itself (`.ypt`) | **Cfx Catalyst** (the user, by hand) | Node editor; no API or batch mode |
+| The effect itself (`.ypt`) | `scripts/export/ptfx_ypt.py` (agent, via CodeWalker) | Clone + tune game effects; §0 |
+| A fully new effect (`.ypt`) | **Cfx Catalyst** (the user, by hand) | Node editor; no API or batch mode |
 | Where it sits on the model | `ptfx_*` empties → `scripts/blender/ptfx_points.py` | Also written by `sollumz_export_ydr.py` |
 | FiveM resource that plays it | `scripts/export/fivem_ptfx_resource.py` | Streams `.ypt`, attaches at runtime |
 
-The agent cannot make a `.ypt`. Either the user builds the effect in Catalyst (say exactly which
-effect names and dictionary name the resource expects), or use an effect that ships with the game
-(dictionary `core` and others) while the custom one is not ready.
+Order of preference: (1) the agent builds a `.ypt` by cloning and tuning a game effect (§0);
+(2) a game effect used as is (`core/...`, no `.ypt`); (3) the user builds it in Catalyst (§2-3).
+
+## 0. Building a `.ypt` (agent, no Catalyst)
+
+`ptfx_ypt.py` extracts game particle dictionaries to CodeWalker XML (from the user's own GTA V,
+cached in `out/ptfx_cache/`, never commit it), copies the chosen effects with every emitter and
+particle rule under new unique names, scales their values, and builds the `.ypt` through
+`CodeWalker.Core.dll` (headless, `scripts/export/codewalker_ypt.ps1`), then reads it back to check.
+Needs Windows, CodeWalker (`--codewalker` or `CODEWALKER_DIR`) and GTA V Legacy (`--gta`, `GTA5_DIR`,
+or found automatically). Ask the user for the CodeWalker folder if it is not found.
+
+1. Find a template close to the wanted look (motion, texture, loop):
+
+   ```bash
+   python scripts/export/ptfx_ypt.py search --dict core --match "steam|smoke"
+   ```
+
+   Each line shows emitters, shader, texture, spawn rate, life and sprite size in metres. Prefer looped
+   effects for attachments, sprite effects (models are refused), and few emitters. Names tell the
+   source (`ent_amb_*` ambient, `ent_sht_*`/`exp_*` hits and explosions, `veh_*` vehicles).
+2. Write a spec (one `.ypt` = one `dict`; names lower case, unique, not used by the game):
+
+   ```json
+   {"dict": "brew_fx", "effects": [
+     {"name": "brew_cauldron_steam", "from": "core/ent_amb_cluckb_steam", "emitters": "^ent_amb_cluckb_steam$",
+      "size": 0.3, "spread": 0.25, "speed": 0.6, "rate": 0.8, "life": 0.8, "tint": [0.9, 1.0, 0.9]}]}
+   ```
+
+   All tweaks multiply the template (1 = same): `size` sprite size, `spread` birth area, `speed`,
+   `rate`, `life`, `alpha`, `tint` [r,g,b]. `emitters` (regex) keeps only some layers (drop glow,
+   embers, bubbles). Scale `size` and `spread` from the template's metres to the model (a 0.4 m pot
+   under a 1.4 m vat: about 0.3).
+3. `python scripts/export/ptfx_ypt.py build spec.json --out out/my_fx_ypt` → `out/my_fx_ypt/<dict>.ypt`,
+   then the resource with `--ypt out/my_fx_ypt/<dict>.ypt --override <point>=<dict>/<effect>` (§4).
+4. Tune in game with `/ptfx_set` (scale) and by editing the spec and rebuilding (look).
+
+Limits: Legacy `.ypt` only (FiveM's default build; the resource notes the missing Enhanced one).
+Textures stay the template's: `core` textures are referenced (core is always loaded), textures
+embedded in another dictionary are copied in. Own textures need clip regions (§2): not supported here.
 
 ## 1. Attach points in the model
 
@@ -124,8 +162,9 @@ attachment n live, to choose an effect where it will play), `/ptfx_stop`.
 (material and part positions), the export and resource commands are in its README, and
 `render_ptfx_preview.py` + `make_gif.py` make a Blender particle preview GIF of the placement (Cycles:
 Eevee does not give particle age to materials). Always call such a GIF a preview, not the game effect.
-`examples/brewing_station/catalyst/` is a hand-off kit for a custom effect: textures, exact names and a
-node-by-node Catalyst recipe. Write one like it whenever the user has to build an effect.
+`examples/brewing_station/brew_fx.spec.json` is a worked `ptfx_ypt.py` spec (cauldron steam cloned from
+the Cluckin' Bell vat steam, flask wisp from the dry ice vent). `examples/brewing_station/catalyst/` is
+a hand-off kit for when the user builds an effect in Catalyst instead.
 
 ## Rules
 

@@ -103,9 +103,27 @@ Trying other looks on the spot (live, until the resource restarts; `/ptfx_list` 
 All five names are in `core` according to the public dump; how each looks is untested. Put the one you
 like into `dict`/`effect`/`scale` in `out/brewing_fx/config.lua` (or on the points, and rebuild).
 
-For a steam that really looks like the GIF, build it in Catalyst: the kit in
-[`catalyst/`](catalyst/README.md) has the steam textures, the names, a node-by-node recipe and the resource
-command (`--ypt` plus `--override cauldron_steam=brew_fx/brew_cauldron_steam`).
+### Own steam without Catalyst (`brew_fx.ypt`)
+
+[`brew_fx.spec.json`](brew_fx.spec.json) clones two game effects under new names and scales them to
+this model: the cauldron gets the steam layer of the Cluckin' Bell factory vat (`ent_amb_cluckb_steam`,
+billowing and rising) at 0.3× size, the flask the dry ice vent wisp at 0.35×. CodeWalker builds the
+`.ypt` (needs CodeWalker and GTA V on the machine):
+
+```bash
+set CODEWALKER_DIR=E:\path\to\CodeWalker
+python skills/3d-inflate/scripts/export/ptfx_ypt.py build examples/brewing_station/brew_fx.spec.json --out out/brew_fx_ypt
+python skills/3d-inflate/scripts/export/fivem_ptfx_resource.py --resource out/brewing_fx \
+    --points out/brewing_props/ptfx --depends brewing_props --test-command \
+    --ypt out/brew_fx_ypt/brew_fx.ypt \
+    --override cauldron_steam=brew_fx/brew_cauldron_steam*1 --override flask_wisp=brew_fx/brew_flask_wisp*1
+```
+
+To change the look, edit the multipliers in the spec (`size`, `rate`, `life`, `speed`, `spread`,
+`alpha`, `tint`) and build again. Not seen in game yet.
+
+To build a steam from scratch instead, the [`catalyst/`](catalyst/README.md) kit has textures, names and
+a node-by-node Catalyst recipe.
 
 ## Parts and pivots
 
