@@ -47,7 +47,7 @@ What it does:
    No separate `.ytd` is needed. Materials picked by `--emissive` get an emissive shader instead.
    The glow colour is the diffuse texture (Sollumz has no separate emissive map), so an untextured
    emissive material gets a 4x4 texture in its emission colour (or base colour). The surface glows
-   but lights nothing around it: add a Sollumz Light for that (`docs/11`, A1 and A7).
+   but lights nothing around it: add a Sollumz Light for that (`docs/11-sollumz-emissive-and-collision.md` in the repo, A1 and A7).
    PBR materials (`apply_pbr.py`, `references/pbr-ambientcg.md`): a normal map becomes
    `BumpSampler` (green flipped from glTF/OpenGL to the DirectX convention GTA reads), and a
    roughness/metalness image becomes a grey spec map on `SpecSampler`, with
