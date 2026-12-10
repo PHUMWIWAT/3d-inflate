@@ -92,16 +92,18 @@ Read `llms.html` before writing Sand3D code. API reference and Hugging Face data
 4. Reuse geometry builders for repeated components.
 5. Use assemblies to organize complex objects.
 6. Use appropriate geometry operations instead of manually constructing every vertex.
-7. Keep geometry editable and reproducible.
+7. Keep geometry editable and reproducible, with each part its own entry in `s3d.group` /
+   `s3d.assembly` (see Separate Parts in `SKILL.md`).
 8. Inspect the generated mesh before optimization.
-9. Control triangle budgets for game performance.
+9. Keep triangle counts sensible for the look and the server; there is no fixed per-type budget.
 10. Export and validate the final asset separately.
 
 ## When not to use it
 
 Sand3D is a procedural modeling tool and reference, not a replacement for image-to-3D reconstruction,
 Blender optimization, or FiveM/RedM export tools. Use it when procedural geometry gives better control,
-editability or reproducibility. For front-readable images use Inflate (`../inflate-workflow.md`).
+editability or reproducibility; do not force it onto every task. For front-readable images use
+Inflate (`../inflate-workflow.md`).
 
 ## Example: lantern
 

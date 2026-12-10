@@ -79,6 +79,15 @@ with `--resource` adds `client_anim_auto.lua`, which loops the clip on every cop
 the player (spawned by any script, placed in a map, streamed in later), each at a random point of
 the loop. Several props in one resource each keep their own row. Example: `examples/lantern_post/`.
 
+Soft, cute motion (mushrooms, plants, creatures): `--soft "<patterns>"` on the bending parts,
+`"scale"` keys for squash and stretch, and cap/head keys that trail the stem/body by a few frames.
+
+Glow on an animated prop: `--emissive auto` on `sollumz_export_animated.py`; add `--light point` for
+real light that spreads onto the surroundings (it follows the glowing bone, `--light-bone`). Many
+glowing pieces (fruit, bulbs, gems): `--light-each island --light-max N` gives each piece its own
+light on its own bone. All light flags: `fivem-assets.md`. Examples: `examples/glow_mushroom_log/`,
+`examples/apple_tree/`.
+
 ## Route B: ped animation
 
 1. The user extracts the ped model from their own game files with CodeWalker (RPF Explorer →

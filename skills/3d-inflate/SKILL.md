@@ -49,8 +49,9 @@ If something is missing, say what is missing and stop at the last step you can f
    blender -b -P scripts/blender/render_preview.py -- --input out/model.glb --out out/preview/ --with-ped
    ```
    Look at the images. Compare silhouette and colours with the source image, and size with the 1.818 m player.
-5. **Optimize** in Blender: triangle count (to `--max-tris` when a limit is set), clean topology, UVs, metres, origin at bottom centre
-   (`references/low-poly-standards.md`, `references/texture-materials.md`).
+5. **Optimize** in Blender: triangle count (to `--max-tris` when a limit is set), clean topology, UVs,
+   origin at bottom centre (`references/low-poly-standards.md`, `references/texture-materials.md`).
+   Units: 1 Blender unit = 1 m = 1 GTA unit; Z = 0 is the ground.
 6. **Validate** until it passes:
    ```bash
    python scripts/validation/check_mesh.py out/model.glb          # add --max-tris N when there is a limit
@@ -133,17 +134,12 @@ python scripts/blender/inflate_from_png.py --input in/bear.png --output out/bear
 
 ## Triangle Count
 
-There is no fixed budget per asset type. Size and detail do not track each other: a small prop
-may need fine detail and a big sign may need very little, and FiveM handles dense props well.
-Pick the count per job:
-
-- Use the user's or server's number when there is one, and pass it as `--max-tris N`.
-- Otherwise build for the look: enough triangles for a clean silhouette and the requested
-  detail, no more. Detail smaller than what is visible at play distance goes into the texture.
-- Hard engine limit: one GTA geometry holds at most 65,535 vertices. Split bigger meshes by
-  material so each part stays under it.
-
-Textures: power of two, at most 1024 for props, one atlas per prop when possible.
+No fixed budget per asset type (size and detail do not track each other; FiveM handles dense props
+well). Use the user's or server's number as `--max-tris N`; otherwise build for the look: a clean
+silhouette and the requested detail, no more, with detail too small to see at play distance in the
+texture. Hard limit: 65,535 vertices per GTA geometry; split bigger meshes by material. Textures:
+power of two, at most 1024 for props, one atlas per prop when possible. LODs, topology, poly
+reduction: `references/low-poly-standards.md`.
 
 ## PBR Materials (ambientCG)
 
@@ -164,64 +160,24 @@ python scripts/validation/check_mesh.py out/model_pbr.glb --allow-uv-tiling
   `normal_spec.sps`: colour + baked AO, the normal map (flipped to DirectX) and a spec map from
   roughness/metalness, all embedded. Not spawn-tested in game yet; say so in the report.
 - Details, tile sizes, when not to use PBR: `references/pbr-ambientcg.md`.
-Units: 1 Blender unit = 1 m = 1 GTA unit. Origin at bottom centre, Z = 0 is the ground.
 
 ## Scale Reference
 
 `references/scale/player_ped_ref.*` is a 1.818 m player (origin between the feet, faces −Y).
 Use it to check size, never export it. See `references/scale/README.md`.
 
-## Sand3D — Procedural Modeling Reference
+## Sand3D (procedural)
 
-Use Sand3D as a primary reference for LLM-driven
-procedural 3D modeling.
+Use Sand3D when procedural geometry gives better control, editability or reproducibility; do not
+force it onto every task. It does not replace image-to-3D, Blender optimization or the export tools.
 
-Official documentation:
-https://sand3d.sandflow.ai/
-
-LLM guide:
-https://sand3d.sandflow.ai/llms.html
-
-Assembly guidelines:
-https://sand3d.sandflow.ai/start/assembly.html
-
-GitHub:
-https://github.com/Sandflow-ai/sand3d
-
-### Modeling Rules
-
-1. Prefer component-based modeling.
-2. Use one builder function per distinct component.
-3. Define dimensions as named parameters.
-4. Reuse geometry builders for repeated components.
-5. Use assemblies to organize complex objects.
-6. Use appropriate geometry operations instead
-   of manually constructing every vertex.
-7. Keep geometry editable and reproducible, with each part separate (see Separate Parts).
-8. Inspect the generated mesh before optimization.
-9. Keep triangle counts sensible for the look and the server; no fixed per-type budget.
-10. Export and validate the final asset separately.
-
-### Important
-
-Sand3D is a procedural modeling tool and reference,
-not a replacement for image-to-3D reconstruction,
-Blender optimization, or FiveM/RedM export tools.
-
-Use Sand3D when procedural geometry provides
-better control, editability, or reproducibility.
-
-Do not force Sand3D onto every modeling task.
-Select the appropriate modeling method based
-on the input image and required object.
-
-Steps from program to FiveM: `workflows/prop-generation.md`. Before writing Sand3D code, read
-`references/sand3d/assembly-guidelines.md` (how a program is laid out), `references/sand3d/api-reference.md`
-(every call of the installed version, real names and defaults) and `references/sand3d/api-usage.md`
-(keywords real programs use), and open the closest program in `references/sand3d/examples/`
-(117 programs: `nature/` plants, rocks and terrain; `objaverse/` everyday props; `articraft/`
-props with moving parts such as doors, drawers, gates and lamps; `cad/` precise mechanical parts).
-Adapt it rather than inventing calls.
+Before writing Sand3D code, read `references/sand3d/overview.md` (modeling rules, units, links,
+credit), `references/sand3d/assembly-guidelines.md` (program layout), `references/sand3d/api-reference.md`
+(every call, real names and defaults) and `references/sand3d/api-usage.md` (keywords real programs use),
+then open the closest program in `references/sand3d/examples/` (117: `nature/` plants, rocks, terrain;
+`objaverse/` everyday props; `articraft/` moving parts such as doors, drawers, gates, lamps; `cad/`
+precise mechanical parts) and adapt it rather than inventing calls. Use the API of the installed
+version (`pip show sand3d`). Steps from program to FiveM: `workflows/prop-generation.md`.
 
 - Code is in millimetres; `s3d.export(model, "out/x.glb")` writes metres.
 - Keep `s3d.facets(n, smooth=False)` low for the low-poly look and the triangle budget.
@@ -229,13 +185,9 @@ Adapt it rather than inventing calls.
   glowing materials kept for `--emissive auto`) before `check_mesh.py` and export.
 - Preview with `render_preview.py --engine eevee` (workbench shows only flat material colours).
 - Glass and transparency are opaque in game; colours and glow: `references/sand3d/materials.md`.
-- Examples come from the Sand3D datasets by Sandflow (CC BY 4.0); Objaverse, CAD and Articraft
-  ones also adapt third-party objects. Keep each file's header: it carries the credit and the
-  original object's attribution and licence.
+- Keep each example's file header (Sandflow CC BY 4.0 credit plus the original object's licence).
 - Articraft `s3d.joint` parts become separate objects with their origin on the joint frame.
-
-Use the API and assembly guidelines of the installed Sand3D version (`pip show sand3d`).
-Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollumz.
+- Sand3D exports GLB/OBJ/STL, not YDR/YTD/YTYP: always go through Blender + Sollumz.
 
 ## Export
 
@@ -279,17 +231,10 @@ after the normal steps 1-7: the parted model with each part's origin on its pivo
 - Sollumz writes clip dictionaries only as CodeWalker XML: the `.ycd.xml` must be converted to a
   binary `.ycd` with CodeWalker before FiveM can load it. Say so in the report.
 - Look at every `--preview` frame: each part turns around its pivot and passes through nothing.
-- Soft, cute motion (mushrooms, plants, creatures): `rig_parts.py --soft "<patterns>"` makes
-  those parts bend, `"scale"` keys give squash and stretch, and the cap/head keys trail the
-  stem/body by a few frames. Glow on an animated prop: `--emissive auto` on the animated export;
-  add `--light point` for real light that spreads onto the surroundings (follows the glowing bone).
-  Example: `examples/glow_mushroom_log/`. An idle that should always play (swaying lantern, fan):
-  `--autoplay <clip>` loops it on every copy of the prop in game (`examples/lantern_post/`).
-  Many glowing pieces (fruit, bulbs, gems):
-  `--light-each island --light-max N` gives each piece its own light on its own bone
-  (`examples/apple_tree/`).
-- Everything (routes, spec format, bone IDs, CodeWalker, test commands, RedM limits):
-  `references/rigging-animation.md`. Example: `examples/animated_chest/` in the repo.
+- Read `references/rigging-animation.md` before rigging: routes, spec format, bone IDs, CodeWalker,
+  test commands, RedM limits, and the options for soft bending parts (`--soft`), squash and
+  stretch, glow and lights on moving parts (`--emissive auto`, `--light`, `--light-each`) and
+  always-playing idles (`--autoplay <clip>`). Example: `examples/animated_chest/` in the repo.
 
 ## Particles (PTFX)
 
@@ -317,12 +262,7 @@ Only when the user wants an effect on a model (smoke, fire, sparks, steam, glow 
 |------|-----------|
 | `references/modeling-techniques.md` | Choosing or combining techniques |
 | `references/inflate-workflow.md` | Building from a PNG silhouette |
-| `references/sand3d/overview.md` | Building procedurally with Sand3D |
-| `references/sand3d/assembly-guidelines.md` | Laying out a Sand3D program (head, builders, frames, joints) |
-| `references/sand3d/api-reference.md` | Every Sand3D call of the installed version with its signature |
-| `references/sand3d/api-usage.md` | Writing Sand3D code: real names, keywords, material presets |
-| `references/sand3d/materials.md` | Sand3D colours, glow and lights, and what reaches FiveM |
-| `references/sand3d/examples/README.md` | Finding a real program to adapt (nature, objaverse, articraft, cad) |
+| `references/sand3d/overview.md` | Building with Sand3D; its file table lists the rest of `references/sand3d/` (layout, API, usage, materials, examples) |
 | `references/blender-python.md` | Writing or running Blender scripts |
 | `references/hard-surface.md` | Weapons, tools, machined props; Blender 4.1+/5.x normals, bevel and boolean API |
 | `references/low-poly-standards.md` | Triangle count, LODs, topology |
