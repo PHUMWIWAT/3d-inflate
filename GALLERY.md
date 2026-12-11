@@ -38,6 +38,9 @@ for the full steps, the build script and the export commands.
 
 ### Lantern post
 
+<details>
+<summary>Show stills, turntable and details</summary>
+
 <a href="examples/lantern_post/README.md"><img src="examples/lantern_post/preview/lantern_sway.gif" width="420" alt="Lantern post: lantern swaying in a breeze with fireflies at night"></a>
 
 A realistic hanging lantern post: hewn wooden post and arm on a stone plinth and cobbles, iron fittings,
@@ -58,7 +61,12 @@ firefly particles** — [steps](examples/lantern_post/README.md)
   </tr>
 </table>
 
+</details>
+
 ### Glowing mushroom log
+
+<details>
+<summary>Show stills, turntable and details</summary>
 
 <a href="examples/glow_mushroom_log/README.md"><img src="examples/glow_mushroom_log/preview/mushroom_boop.gif" width="420" alt="Glowing mushroom log: boop clip"></a>
 
@@ -79,7 +87,12 @@ behind, everything squashes and stretches.
   </tr>
 </table>
 
+</details>
+
 ### Crystal altar
+
+<details>
+<summary>Show stills, turntable and details</summary>
 
 <a href="examples/crystal_altar/README.md"><img src="examples/crystal_altar/preview/altar_spin.gif" width="420" alt="Crystal altar: spin clip"></a>
 
@@ -99,7 +112,12 @@ looping clip turns the ring and the crystal; a real Sollumz point light rides on
   </tr>
 </table>
 
+</details>
+
 ### Apple tree
+
+<details>
+<summary>Show stills, turntable and details</summary>
 
 <a href="examples/apple_tree/README.md"><img src="examples/apple_tree/preview/tree_idle.gif" width="420" alt="Apple tree: wind idle"></a>
 
@@ -120,7 +138,12 @@ leaves and apples; each of the sixteen glowing apples carries its own light.
   </tr>
 </table>
 
+</details>
+
 ### Treasure chest
+
+<details>
+<summary>Show stills, turntable and details</summary>
 
 <a href="examples/animated_chest/README.md"><img src="examples/animated_chest/preview/chest_open_sheet.png" width="600" alt="Treasure chest: open clip frames"></a>
 
@@ -129,11 +152,16 @@ swings as it lifts.
 
 **144 tris · 3 bones · 3 clips** — [steps](examples/animated_chest/README.md)
 
+</details>
+
 ---
 
 ## Static props
 
 ### Brewing station
+
+<details>
+<summary>Show stills, turntable and details</summary>
 
 <a href="examples/brewing_station/README.md"><img src="examples/brewing_station/preview/pbr_three_quarter.png" width="420" alt="Brewing station with PBR materials"></a>
 
@@ -152,7 +180,12 @@ ambientCG on chosen parts.
   </tr>
 </table>
 
+</details>
+
 ### Hand tools and weapons
+
+<details>
+<summary>Show stills, turntable and details</summary>
 
 <a href="examples/hand_tools/README.md"><img src="examples/hand_tools/preview/turn_045.png" width="420" alt="Hand tools lineup"></a>
 
@@ -170,11 +203,16 @@ a combination wrench (booleans for the ring and open ends) and a generic, unbran
   </tr>
 </table>
 
+</details>
+
 ---
 
 ## Particle effects
 
 ### Lantern post fireflies
+
+<details>
+<summary>Show stills, turntable and details</summary>
 
 <a href="examples/lantern_post/README.md"><img src="examples/lantern_post/preview/lantern_sway.gif" width="420" alt="Fireflies around the lantern post"></a>
 
@@ -186,7 +224,12 @@ motes. Not seen in game yet.
 **1 attach point · cloned game effect with `emissive` · same resource as the prop** —
 [steps](examples/lantern_post/README.md) · [how it works](docs/15-particles-ptfx-catalyst-fivem.md)
 
+</details>
+
 ### Brewing station steam
+
+<details>
+<summary>Show stills, turntable and details</summary>
 
 <a href="examples/brewing_station/README.md#steam-particle-effects"><img src="examples/brewing_station/preview/ptfx_steam.gif" width="420" alt="Brewing station with steam rising from the cauldron and the retort flask"></a>
 
@@ -198,6 +241,8 @@ exactly on the attach points. The GIF is a Blender particle preview of the place
 
 **2 attach points · game effect `core/ent_amb_steam` · no `.ypt` needed** —
 [steps](examples/brewing_station/README.md#steam-particle-effects) · [how it works](docs/15-particles-ptfx-catalyst-fivem.md)
+
+</details>
 
 ---
 
