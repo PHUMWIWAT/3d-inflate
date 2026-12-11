@@ -57,3 +57,8 @@ textures/ambientcg/
 
 # Local parquet data
 docs/parquet/
+
+# antislop agent skills (local only; reinstall with npx antislop-ai)
+.claude/skills/antislop*/
+CLAUDE.md
+.antislop-pixel/
