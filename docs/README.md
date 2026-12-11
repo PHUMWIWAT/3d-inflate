@@ -35,6 +35,7 @@ These docs summarize and expand the original planning for this skill.
 | 13 | [13-hard-surface-weapons-tools.md](13-hard-surface-weapons-tools.md) | Weapons and tools: hard-surface recipe, Blender 5.3 API findings (normals, bevel, boolean) |
 | 14 | [14-rigging-animation-fivem-redm.md](14-rigging-animation-fivem-redm.md) | Skeletons, rigging and animation: research plan, Sollumz 2.9 findings (skinned YDR, YCD as XML, bone tags), what is verified |
 | 15 | [15-particles-ptfx-catalyst-fivem.md](15-particles-ptfx-catalyst-fivem.md) | Particle effects (PTFX) for FiveM with Cfx Catalyst: effect structure, export, natives, installer findings, particles attached to models (attach points, sprites, resource generator), open questions |
+| 16 | [16-sollumz-glass-breakable.md](16-sollumz-glass-breakable.md) | Sollumz: breakable (glass window) and unbreakable glass, shaders, collision materials, export rules |
 
 ## Key Takeaways (TL;DR)
 
