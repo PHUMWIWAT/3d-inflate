@@ -48,6 +48,18 @@ Animated examples, each exported to FiveM. Click a name for the full steps, or o
 
 ## Features
 
+- **PNG to 3D mesh**: trace, triangulate and inflate an image into a closed, UV-mapped GLB/OBJ.
+- **Procedural and hard-surface props**: Sand3D programs or Blender Python, with helpers for weapons and tools.
+- **Image-to-3D cleanup**: size, decimate and rebake AI-generated models to a game budget.
+- **PBR materials** from ambientCG on chosen parts, exported as `normal_spec.sps`.
+- **Bones and animation**: rigid or soft rigs, clips from JSON, lights on moving bones.
+- **Particle effects (PTFX)**: clone and tune game effects into a `.ypt` without Catalyst, attach them to props.
+- **FiveM export**: `.ydr`, `.ytyp`, collision, add-on weapons and a ready resource with a spawn-test command.
+- **Quality gates**: triangle budget, mesh checks, real-world scale against a player ped, 360° previews.
+
+<details>
+<summary><b>Feature details</b></summary>
+
 - **PNG → 3D mesh** (`inflate_from_png.py`): holes, islands, several pieces, text, images without alpha,
   thin parts, tiny and very large inputs. Output is GLB or OBJ, closed, UV-mapped, with a bled texture.
 - **Presets**: `sign`, `sticker`, `plush` (default), `food`, `pillow`.
@@ -86,6 +98,15 @@ Animated examples, each exported to FiveM. Click a name for the full steps, or o
   Tripo weapon sheet: six weapons, each 1.5-3k tris, exported to FiveM. `weapon_pose.py` then
   moves an upright weapon to the grip-origin pose that `fivem_addon_weapon.py` turns into an
   add-on weapon a ped can hold.
+- **Hard-surface props** (`hardsurface.py`): bevelled, machined parts for knives, hammers, wrenches and
+  pistols. Example: [`examples/hand_tools`](examples/hand_tools/README.md).
+- **Particle effects** (`ptfx_ypt.py` + `codewalker_ypt.ps1` + `fivem_ptfx_resource.py`): search effects
+  in your own GTA V install, clone and tune them, build the `.ypt` through CodeWalker.Core, and play them
+  on props, vehicles, peds or held weapons. Attach points come from the model export. Examples:
+  [`examples/lantern_post`](examples/lantern_post/README.md),
+  [`examples/brewing_station`](examples/brewing_station/README.md).
+
+</details>
 
 ## Supported agents
 
@@ -104,6 +125,7 @@ The skill follows the open Agent Skills format (`SKILL.md` with `name` / `descri
 - For inflate: `python -m pip install numpy Pillow opencv-python-headless triangle`
 - [Blender](https://www.blender.org/) (run headless) for previews and export
 - [Sollumz](https://github.com/Sollumz/Sollumz) add-on installed and enabled in Blender, for GTA V export
+- Optional, for particle effects: [CodeWalker](https://github.com/dexyfex/CodeWalker) and a GTA V install
 - Optional, for procedural modeling: `pip install sand3d` on Python 3.13 or 3.11
 
 ## Installation
@@ -132,6 +154,9 @@ poly count, and export it."*
 
 ## Quick start (manual)
 
+<details>
+<summary>Inflate, check, preview and export by hand</summary>
+
 Run from `skills/3d-inflate/` (or from the installed skill folder):
 
 ```bash
@@ -153,7 +178,12 @@ blender -b -P scripts/export/sollumz_export_ydr.py -- --input out/bear.glb --nam
 Drop `out/my_props` into your server's `resources` folder, `ensure my_props`, and spawn it in game.
 Full steps: [workflows/fivem-export.md](skills/3d-inflate/workflows/fivem-export.md).
 
+</details>
+
 ## Project layout
+
+<details>
+<summary>Folder structure</summary>
 
 ```
 skills/3d-inflate/           The skill (this is what `npx skills add` installs)
@@ -170,6 +200,8 @@ skills/3d-inflate/           The skill (this is what `npx skills add` installs)
 tests/                       Test images and the inflate test runner (not installed)
 docs/                        Design docs, architecture and roadmap (not installed)
 ```
+
+</details>
 
 ## Tests
 
@@ -193,6 +225,9 @@ Start at [docs/README.md](docs/README.md).
 
 ## Credits
 
+<details>
+<summary>Sand3D dataset licences</summary>
+
 `skills/3d-inflate/references/sand3d/api-usage.md` and `skills/3d-inflate/references/sand3d/examples/`
 are derived from the Sand3D datasets by Sandflow
 ([Nature](https://huggingface.co/datasets/Sandflow/sand3d-nature),
@@ -203,6 +238,8 @@ are derived from the Sand3D datasets by Sandflow
 third-party objects (CC BY 4.0, CC0 or Apache-2.0); each example keeps a header naming its source asset,
 the original author and licence. [sand3d](https://github.com/Sandflow-ai/sand3d) is Apache-2.0.
 
+</details>
+
 ## Support
 
-Support my open-source work: https://github.com/sponsors/PHUMWIWAT
+Support my open-source work: [GitHub Sponsors](https://github.com/sponsors/PHUMWIWAT) or [Ko-fi](https://ko-fi.com/phumwiwat).
